@@ -1,0 +1,515 @@
+/* Hitungku — perilaku halaman: membaca formulir, memanggil HK (calc.js), menampilkan hasil. */
+(function () {
+  'use strict';
+  const HK = window.HK;
+  const CFG = window.HITUNGKU_CONFIG || {};
+  const calcId = document.body.dataset.calc;
+  const form = document.querySelector('[data-form]');
+  const out = document.querySelector('[data-result]');
+  if (!HK || !calcId || !form || !out) return;
+
+  // ---------- format ----------
+  const nf = new Intl.NumberFormat('id-ID');
+  const fmt = (v) => (v < 0 ? '−' : '') + 'Rp' + nf.format(Math.abs(Math.round(v)));
+  const bp = (x) => (x / 100).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + '%';
+  const pc = (x) => x.toLocaleString('id-ID', { maximumFractionDigits: 2 }) + '%';
+  const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const tgl = (iso) => {
+    const t = HK.parseTanggal(iso);
+    if (!t) return iso;
+    return new Date(Date.UTC(t.y, t.m - 1, t.d)).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ---------- input rupiah ----------
+  function formatMoneyInput(el) {
+    const raw = el.value;
+    const caret = el.selectionStart == null ? raw.length : el.selectionStart;
+    const digitsBefore = raw.slice(0, caret).replace(/\D/g, '').length;
+    const digits = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+    const formatted = digits ? nf.format(Number(digits)) : '';
+    if (formatted === raw) return;
+    el.value = formatted;
+    if (document.activeElement === el) {
+      let pos = 0, seen = 0;
+      while (pos < formatted.length && seen < digitsBefore) { if (/\d/.test(formatted[pos])) seen++; pos++; }
+      try { el.setSelectionRange(pos, pos); } catch (e) { /* abaikan */ }
+    }
+  }
+  form.querySelectorAll('[data-type="money"]').forEach((el) => {
+    el.addEventListener('input', () => formatMoneyInput(el));
+    el.addEventListener('focus', () => { if (el.value === '0') el.select(); });
+  });
+
+  // ---------- baca formulir ----------
+  function read() {
+    const v = {};
+    form.querySelectorAll('[name]').forEach((el) => {
+      const t = el.dataset.type || el.type;
+      if (el.type === 'radio') { if (el.checked) v[el.name] = el.value; return; }
+      if (el.type === 'checkbox') { v[el.name] = el.checked; return; }
+      if (t === 'money') { v[el.name] = Number(String(el.value).replace(/\D/g, '')) || 0; return; }
+      if (t === 'number') { const x = parseFloat(String(el.value).replace(/\./g, '').replace(',', '.')); v[el.name] = Number.isFinite(x) ? x : 0; return; }
+      v[el.name] = el.value;
+    });
+    return v;
+  }
+  function snapshot() {
+    const s = {};
+    form.querySelectorAll('[name]').forEach((el) => {
+      if (el.type === 'radio') { if (el.checked) s[el.name] = el.value; }
+      else if (el.type === 'checkbox') s[el.name] = el.checked;
+      else s[el.name] = el.value;
+    });
+    return s;
+  }
+  function apply(s) {
+    form.querySelectorAll('[name]').forEach((el) => {
+      if (!(el.name in s)) return;
+      if (el.type === 'radio') el.checked = el.value === s[el.name];
+      else if (el.type === 'checkbox') el.checked = !!s[el.name];
+      else el.value = s[el.name];
+    });
+  }
+  const DEFAULTS = snapshot();
+  const KEY = 'hitungku:' + calcId;
+  try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) apply(saved); } catch (e) { /* penyimpanan tidak tersedia */ }
+
+  // ---------- tampil/sembunyi bersyarat ----------
+  function visible(cond, v) {
+    return cond.split('&').every((part) => {
+      const neg = part.startsWith('!');
+      const p = neg ? part.slice(1) : part;
+      let ok;
+      if (p.includes('=')) { const [k, vals] = p.split('='); ok = vals.split('|').includes(String(v[k])); }
+      else ok = !!v[p];
+      return neg ? !ok : ok;
+    });
+  }
+  function toggle(v) {
+    form.querySelectorAll('[data-show]').forEach((el) => { el.hidden = !visible(el.dataset.show, v); });
+  }
+
+  // ---------- render ----------
+  const L = (label, value, kind, note) => ({ label, value, kind, note });
+  function render(view) {
+    let h = '';
+    h += `<div class="rhead"><div class="k">${view.head.k}</div><div class="v" data-headline>${view.head.v}</div>${view.head.s ? `<div class="s">${view.head.s}</div>` : ''}</div>`;
+    h += '<div class="rbody">';
+    for (const a of view.alerts || []) h += `<div class="alert${a.info ? ' info' : ''}">${a.html}</div>`;
+    for (const g of view.groups || []) {
+      h += `<div class="grp">${g.title ? `<h3>${g.title}</h3>` : ''}`;
+      for (const r of g.rows) {
+        if (!r) continue;
+        h += `<div class="ln ${r.kind || ''}"><span class="l">${r.label}${r.note ? `<small>${r.note}</small>` : ''}</span><span class="a">${r.value}</span></div>`;
+      }
+      h += '</div>';
+    }
+    if (view.table) {
+      h += `<div class="grp"><h3>${view.table.title}</h3><div class="scroll"><table class="tbl"><thead><tr>${view.table.cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>`;
+      for (const r of view.table.rows) h += `<tr${r.hl ? ' class="hl"' : ''}>${r.cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;
+      h += '</tbody></table></div></div>';
+    }
+    if (view.notes && view.notes.length) h += `<ul class="notes">${view.notes.map((n) => `<li>${n}</li>`).join('')}</ul>`;
+    h += '</div>';
+    h += '<div class="ractions"><button type="button" class="btn primary" data-copy>Salin rincian</button><button type="button" class="btn" data-print>Cetak / PDF</button></div>';
+    if (touched && /^https:\/\/\S+$/.test(CFG.donateUrl || '')) {
+      h += `<p class="support">Hitungku gratis untuk semua. Kalau kalkulator ini membantu, <a href="${esc(CFG.donateUrl)}" target="_blank" rel="noopener">dukung lewat Saweria</a>.</p>`;
+    }
+    out.innerHTML = h;
+    lastCopy = view.copy || '';
+  }
+
+  function copyText(lines) {
+    return lines.filter(Boolean).join('\n') + '\n\nDihitung dengan Hitungku — ' + location.href.split('#')[0];
+  }
+
+  const VIEWS = {
+    pph21(v) {
+      const tambahan = [];
+      if (v.thr > 0) tambahan.push({ bulan: Number(v.bulanThr), jumlah: v.thr });
+      if (v.bonus > 0) tambahan.push({ bulan: Number(v.bulanBonus), jumlah: v.bonus });
+      const r = HK.pph21Setahun({ status: v.status, gaji: v.gaji, tunjanganTetap: v.tunjangan, tidakTetap: v.tidakTetap, ikutBpjsKes: v.bpjsKes, ikutBpjsTk: v.bpjsTk, ikutJp: v.jp, jkk: v.jkk, tambahan, zakatBulanan: v.zakat });
+      const reg = r.bulan.slice(0, 11).find((b) => !b.tambahan) || r.bulan[0];
+      const dec = r.desember;
+      return {
+        head: { k: 'PPh 21 dipotong per bulan (Januari–November)', v: fmt(reg.pajak), s: `Kategori TER <b>${r.kategori}</b> · tarif <b>${bp(reg.bp)}</b> × bruto ${fmt(reg.bruto)}` },
+        alerts: [
+          dec < 0 ? { html: `<b>Lebih potong ${fmt(-dec)}.</b> Pajak setahun lebih kecil dari yang dipotong Januari–November, jadi selisihnya dikembalikan pemberi kerja di bulan Desember.` } : null,
+        ].filter(Boolean),
+        groups: [
+          { title: 'Penghasilan bruto sebulan', rows: [
+            L('Gaji pokok', fmt(v.gaji)),
+            L('Tunjangan tetap', fmt(v.tunjangan)),
+            v.tidakTetap ? L('Tunjangan tidak tetap', fmt(v.tidakTetap)) : null,
+            r.premi.jkk ? L('Premi JKK', fmt(r.premi.jkk), '', 'dibayar perusahaan, dihitung sebagai penghasilan') : null,
+            r.premi.jkm ? L('Premi JKM', fmt(r.premi.jkm), '', 'dibayar perusahaan') : null,
+            r.premi.kes ? L('BPJS Kesehatan 4% bagian perusahaan', fmt(r.premi.kes), '', 'dibayar perusahaan') : null,
+            L('Bruto bulan biasa', fmt(reg.bruto), 'total'),
+          ] },
+          { title: 'Hitungan setahun (masa Desember)', rows: [
+            L('Bruto setahun', fmt(r.brutoSetahun), '', tambahan.length ? 'termasuk THR/bonus' : ''),
+            L('Biaya jabatan (5%, maks. Rp6 juta)', fmt(-r.biayaJabatan), 'minus'),
+            r.iuranPensiun ? L('Iuran JHT + JP yang Anda bayar', fmt(-r.iuranPensiun), 'minus') : null,
+            r.zakatSetahun ? L('Zakat lewat pemberi kerja', fmt(-r.zakatSetahun), 'minus') : null,
+            L('Penghasilan neto', fmt(r.neto), 'total'),
+            L(`PTKP ${v.status}`, fmt(-r.ptkp), 'minus'),
+            L('PKP (dibulatkan ke ribuan)', fmt(r.pkp), 'total'),
+            L('PPh 21 terutang setahun (Pasal 17)', fmt(r.terutang)),
+            L('Sudah dipotong Januari–November', fmt(-r.dipotongJanNov), 'minus'),
+            L(dec < 0 ? 'Lebih potong, dikembalikan' : 'PPh 21 bulan Desember', fmt(dec), 'total big'),
+          ] },
+        ],
+        table: { title: 'Rincian 12 bulan', cols: ['Bulan', 'Bruto', 'Tarif', 'PPh 21'], rows: r.bulan.map((b) => ({ hl: b.tambahan > 0 || b.bulan === 12, cells: [BULAN[b.bulan - 1], fmt(b.bruto), b.bulan === 12 ? 'Pasal 17' : bp(b.bp), fmt(b.pajak)] })) },
+        notes: [
+          'Simulasi untuk pegawai tetap yang bekerja setahun penuh dengan gaji sama setiap bulan.',
+          'Januari–November memakai tarif efektif (TER) PP 58/2023. Desember dihitung ulang dengan tarif Pasal 17, jadi total setahun tetap sama dengan aturan lama.',
+          'Pekerja sektor alas kaki, tekstil & pakaian jadi, furnitur, kulit, dan pariwisata dengan gaji ≤ Rp10 juta: PPh 21 sepanjang 2026 ditanggung pemerintah (PMK 105/2025).',
+        ],
+        copy: copyText([
+          `PPh 21 — status ${v.status} (kategori TER ${r.kategori})`,
+          `Bruto bulan biasa: ${fmt(reg.bruto)}`,
+          `PPh 21 Jan–Nov: ${fmt(reg.pajak)}/bulan (tarif ${bp(reg.bp)})`,
+          `PPh 21 setahun: ${fmt(r.terutang)}`,
+          `PPh 21 Desember: ${fmt(dec)}`,
+        ]),
+      };
+    },
+
+    gajiBersih(v) {
+      const g = HK.gajiBersih({ status: v.status, gaji: v.gaji, tunjanganTetap: v.tunjangan, tidakTetap: v.tidakTetap, ikutBpjsKes: v.bpjsKes, ikutBpjsTk: v.bpjsTk, ikutJp: v.jp, jkk: v.jkk, hitungPph: v.pph });
+      return {
+        head: { k: 'Gaji bersih (take home pay) per bulan', v: fmt(g.bersih), s: v.pph ? `PPh 21 bulan ini <b>${fmt(g.pph.pajak)}</b> (TER ${g.pph.kategori} ${bp(g.pph.bp)}) · rata-rata setahun ${fmt(g.pajakRataRata)}/bulan` : 'Tanpa potongan PPh 21' },
+        groups: [
+          { title: 'Diterima', rows: [
+            L('Gaji pokok', fmt(v.gaji)),
+            L('Tunjangan tetap', fmt(v.tunjangan)),
+            v.tidakTetap ? L('Tunjangan tidak tetap', fmt(v.tidakTetap)) : null,
+            L('Total penghasilan', fmt(g.diterimaKotor), 'total'),
+          ] },
+          { title: 'Potongan dari gaji Anda', rows: [
+            g.iuran.kes ? L('BPJS Kesehatan 1%', fmt(-g.iuran.kes), 'minus', g.upahBpjs > HK.RULES.bpjs.kesBatas ? 'dihitung dari batas upah Rp12 juta' : '') : null,
+            g.iuran.jht ? L('JHT 2%', fmt(-g.iuran.jht), 'minus') : null,
+            g.iuran.jp ? L('Jaminan Pensiun 1%', fmt(-g.iuran.jp), 'minus', g.upahBpjs > HK.RULES.bpjs.jpBatas ? 'dihitung dari batas upah ' + fmt(HK.RULES.bpjs.jpBatas) : '') : null,
+            v.pph ? L(`PPh 21 (TER ${g.pph.kategori} ${bp(g.pph.bp)})`, fmt(-g.pph.pajak), 'minus', `dari bruto ${fmt(g.brutoPajak)}`) : null,
+            L('Total potongan', fmt(-g.potongan), 'total'),
+            L('Gaji bersih', fmt(g.bersih), 'total big plus'),
+          ] },
+          { title: 'Dibayar perusahaan (tidak memotong gaji)', rows: [
+            g.premi.kes ? L('BPJS Kesehatan 4%', fmt(g.premi.kes)) : null,
+            g.iuranPemberi.jht ? L('JHT 3,7%', fmt(g.iuranPemberi.jht)) : null,
+            g.iuranPemberi.jp ? L('Jaminan Pensiun 2%', fmt(g.iuranPemberi.jp)) : null,
+            g.premi.jkk ? L('JKK', fmt(g.premi.jkk)) : null,
+            g.premi.jkm ? L('JKM 0,3%', fmt(g.premi.jkm)) : null,
+            L('Total biaya perusahaan untuk Anda', fmt(g.biayaPemberiKerja), 'total'),
+          ] },
+        ],
+        notes: [
+          'PPh 21 Januari–November memakai TER sehingga bisa sedikit berbeda dari pajak sebenarnya; selisihnya disesuaikan di bulan Desember.',
+          'Batas upah BPJS Kesehatan Rp12 juta dan Jaminan Pensiun ' + fmt(HK.RULES.bpjs.jpBatas) + ' per bulan.',
+          'Potongan lain (koperasi, pinjaman, iuran serikat) belum termasuk.',
+        ],
+        copy: copyText([
+          `Gaji bersih — status ${v.status}`,
+          `Penghasilan: ${fmt(g.diterimaKotor)}`,
+          `Potongan BPJS: ${fmt(g.iuran.total)}`,
+          v.pph ? `PPh 21 (TER): ${fmt(g.pph.pajak)}` : '',
+          `Gaji bersih: ${fmt(g.bersih)}`,
+        ]),
+      };
+    },
+
+    thr(v) {
+      const hr = HK.RULES.hariRaya2027.find((h) => h.id === v.hariRaya) || HK.RULES.hariRaya2027[0];
+      const masa = v.masaMode === 'tanggal' ? HK.bulanPenuh(v.mulai, hr.tanggal) : Math.floor(v.masaBulan);
+      const t = HK.thr({ jenis: v.jenis, masaKerjaBulan: masa, upah: v.upah, status: v.pajak ? v.status : null, gajiBulanItu: v.gajiBulanItu || v.upah });
+      const batas = HK.geserHari(hr.tanggal, -7);
+      return {
+        head: { k: `THR ${hr.nama} 2027`, v: fmt(t.besaran), s: t.keterangan },
+        alerts: [
+          { info: true, html: `<b>Paling lambat dibayar ${tgl(batas)}</b> (H-7 ${hr.nama}, ${tgl(hr.tanggal)}). THR wajib dibayar penuh, tidak boleh dicicil.` },
+          v.masaMode === 'tanggal' && !HK.parseTanggal(v.mulai) ? { html: '<b>Isi tanggal mulai bekerja</b> untuk menghitung masa kerja.' } : null,
+        ].filter(Boolean),
+        groups: [
+          { title: 'Hak THR', rows: [
+            L(v.jenis === 'bulanan' ? 'Upah sebulan' : 'Rata-rata upah sebulan', fmt(v.upah), '', 'gaji pokok + tunjangan tetap'),
+            L('Masa kerja sampai hari raya', `${masa} bulan`),
+            L('THR', fmt(t.besaran), 'total big'),
+          ] },
+          t.pajak ? { title: 'Perkiraan pajak (TER, bulan THR dibayar)', rows: [
+            L('PPh 21 tanpa THR', fmt(t.pajak.pphTanpa), '', `tarif ${bp(t.pajak.bpTanpa)} × ${fmt(t.pajak.brutoTanpa)}`),
+            L('PPh 21 dengan THR', fmt(t.pajak.pphDengan), '', `tarif ${bp(t.pajak.bpDengan)} × ${fmt(t.pajak.brutoDengan)}`),
+            L('Tambahan PPh 21 karena THR', fmt(-t.pajak.tambahan), 'minus'),
+            L('THR bersih (perkiraan)', fmt(t.bersih), 'total big plus'),
+          ] } : null,
+        ].filter(Boolean),
+        notes: [
+          'Dasar: Permenaker 6/2016 dan SE Menaker M/3/HK.04.00/III/2026. Jika perjanjian kerja atau kebiasaan perusahaan memberi THR lebih besar, yang berlaku adalah yang lebih besar.',
+          'Bulan THR dibayar, tarif TER berlaku untuk seluruh penghasilan bulan itu sehingga potongannya terasa besar. Pajak setahun tetap dihitung ulang di bulan Desember.',
+          'Untuk PNS/PPPK gunakan <a href="kalkulator-thr-asn.html">Kalkulator THR ASN</a>; pajaknya ditanggung pemerintah.',
+        ],
+        copy: copyText([
+          `THR ${hr.nama} 2027`,
+          `Masa kerja: ${masa} bulan · upah ${fmt(v.upah)}`,
+          `THR: ${fmt(t.besaran)}`,
+          t.pajak ? `Tambahan PPh 21: ${fmt(t.pajak.tambahan)} · THR bersih ± ${fmt(t.bersih)}` : '',
+          `Paling lambat dibayar: ${tgl(batas)}`,
+        ]),
+      };
+    },
+
+    lembur(v) {
+      const r = HK.lembur({ upahTetap: v.upah, tunjTidakTetap: v.tidakTetap, hari: v.hari, sistem: v.sistem, terpendek: v.terpendek, jam: v.jam, berapaKali: v.kali });
+      return {
+        head: { k: r.kali > 1 ? `Upah lembur ${r.kali} kali` : 'Upah lembur', v: fmt(r.total), s: `${r.jam} jam di ${v.hari === 'libur' ? 'hari libur/istirahat' : 'hari kerja'} · upah sejam ${fmt(r.sejam)}` },
+        alerts: [
+          r.melebihiBatas ? { html: '<b>Melebihi batas.</b> Lembur paling lama 4 jam sehari dan 18 jam seminggu (PP 35/2021 Pasal 26).' } : null,
+          r.pola.some((p) => p.lebih) ? { html: '<b>Jam lembur di hari libur melebihi pola yang diatur.</b> Jam tambahan dihitung 4× sebagai perkiraan.' } : null,
+        ].filter(Boolean),
+        groups: [
+          { title: 'Dasar upah', rows: [
+            L('Upah sebulan untuk lembur', fmt(r.dasar), '', r.catatanDasar),
+            L('Upah sejam (1/173)', fmt(r.sejam)),
+          ] },
+          { title: 'Rincian per hari', rows: r.pola.map((p) => L(p.jam === 1 ? `Jam ke-${p.dari}` : `Jam ke-${p.dari}–${p.sampai}`, fmt(p.upah), '', `${p.jam} jam × ${String(p.kali).replace('.', ',')} × upah sejam`)).concat([
+            L('Upah lembur per hari', fmt(r.perHari), 'total'),
+            r.kali > 1 ? L(`× ${r.kali} kali`, fmt(r.total), 'total big plus') : null,
+          ]) },
+        ],
+        notes: [
+          'Dasar: PP 35/2021 Pasal 31–32. Upah sejam = 1/173 × upah sebulan.',
+          'Pekerja dengan jabatan tertentu (pimpinan/pengambil keputusan) yang waktu kerjanya tidak bisa dibatasi bisa tidak berhak upah lembur, sesuai perjanjian kerja.',
+        ],
+        copy: copyText([`Upah lembur ${r.jam} jam (${v.hari === 'libur' ? 'hari libur' : 'hari kerja'})`, `Upah sejam: ${fmt(r.sejam)}`, `Per hari: ${fmt(r.perHari)}`, r.kali > 1 ? `Total ${r.kali} kali: ${fmt(r.total)}` : '']),
+      };
+    },
+
+    gajiPns(v) {
+      const g = HK.gajiPns({ golongan: v.golongan, gapok: v.gapok, pasangan: v.pasangan, anak: v.anak, jenisJabatan: v.jabatan, tunjJabatan: v.tunjJabatan, tunjKinerja: v.tukin, tunjLain: v.lain, iwp: v.iwp, tapera: v.tapera, potonganLain: v.potLain });
+      const [mn, mx] = g.range || [0, 0];
+      return {
+        head: { k: `Gaji bersih PNS ${g.golongan} per bulan`, v: fmt(g.bersih), s: `Penghasilan kotor <b>${fmt(g.kotor)}</b> · potongan ${fmt(g.potongan)}` },
+        alerts: [
+          g.range && (g.gapok < mn || g.gapok > mx) ? { html: `<b>Periksa gaji pokok.</b> Menurut PP 5/2024, gaji pokok ${g.golongan} berkisar ${fmt(mn)}–${fmt(mx)} tergantung masa kerja golongan.` } : null,
+        ].filter(Boolean),
+        groups: [
+          { title: 'Penghasilan', rows: [
+            L('Gaji pokok', fmt(g.gapok), '', g.range ? `rentang ${g.golongan}: ${fmt(mn)}–${fmt(mx)}` : ''),
+            g.pasangan ? L('Tunjangan suami/istri (10%)', fmt(g.pasangan)) : null,
+            g.tAnak ? L(`Tunjangan anak (2% × ${g.jumlahAnak})`, fmt(g.tAnak)) : null,
+            L(`Tunjangan pangan (${g.jiwa} jiwa × 10 kg beras)`, fmt(g.pangan)),
+            g.jabatan ? L(v.jabatan === 'umum' ? 'Tunjangan umum' : 'Tunjangan jabatan/fungsional', fmt(g.jabatan)) : null,
+            g.kinerja ? L('Tunjangan kinerja / TPP', fmt(g.kinerja)) : null,
+            g.lain ? L('Tunjangan lain', fmt(g.lain)) : null,
+            L('Penghasilan kotor', fmt(g.kotor), 'total'),
+          ] },
+          { title: 'Potongan', rows: [
+            g.iwp ? L('Iuran wajib pegawai 8% (pensiun + THT Taspen)', fmt(-g.iwp), 'minus', 'dari gaji pokok + tunjangan keluarga') : null,
+            L('BPJS Kesehatan 1%', fmt(-g.bpjs), 'minus', `dari ${fmt(g.dasarBpjs)}${g.dasarBpjs >= HK.RULES.pns.bpjsBatas ? ' (batas)' : ''}`),
+            g.tapera ? L('Tapera 2,5%', fmt(-g.tapera), 'minus') : null,
+            g.potonganLain ? L('Potongan lain', fmt(-g.potonganLain), 'minus') : null,
+            L('Total potongan', fmt(-g.potongan), 'total'),
+            L('Gaji bersih', fmt(g.bersih), 'total big plus'),
+          ] },
+        ],
+        notes: [
+          'PPh 21 atas gaji dan tunjangan PNS dari APBN/APBD ditanggung pemerintah (muncul sebagai tunjangan PPh lalu dipotong dengan jumlah sama), jadi tidak mengurangi gaji bersih.',
+          'TPP pemerintah daerah bisa dipotong PPh 21 tersendiri sesuai kebijakan daerah; cocokkan dengan slip gaji Anda.',
+          'Gaji pokok mengacu pada PP 5/2024 dan belum berubah sampai Desember 2026.',
+        ],
+        copy: copyText([`Gaji PNS ${g.golongan}`, `Gaji pokok: ${fmt(g.gapok)}`, `Penghasilan kotor: ${fmt(g.kotor)}`, `Potongan: ${fmt(g.potongan)}`, `Gaji bersih: ${fmt(g.bersih)}`]),
+      };
+    },
+
+    thrAsn(v) {
+      const t = HK.thrAsn({ gapok: v.gapok, pasangan: v.pasangan, anak: v.anak, tunjJabatan: v.tunjJabatan, tunjKinerja: v.tukin, persenKinerja: v.persen, pangan: v.pangan });
+      return {
+        head: { k: 'THR ASN (sama dengan gaji ke-13)', v: fmt(t.total), s: 'PPh 21 ditanggung pemerintah, diterima utuh' },
+        groups: [
+          { title: 'Komponen THR', rows: [
+            L('Gaji pokok', fmt(t.gapok)),
+            t.pasangan ? L('Tunjangan suami/istri (10%)', fmt(t.pasangan)) : null,
+            t.anak ? L(`Tunjangan anak (2% × ${t.jumlahAnak})`, fmt(t.anak)) : null,
+            t.pangan ? L(`Tunjangan pangan (${t.jiwa} jiwa)`, fmt(t.pangan)) : null,
+            t.jabatan ? L('Tunjangan jabatan/umum', fmt(t.jabatan)) : null,
+            t.kinerja ? L(`Tunjangan kinerja / TPP (${pc(t.persen)})`, fmt(t.kinerja)) : null,
+            L('Total THR', fmt(t.total), 'total big plus'),
+          ] },
+        ],
+        notes: [
+          'Komponen mengikuti aturan THR ASN 2026: gaji pokok, tunjangan keluarga, tunjangan pangan, tunjangan jabatan/umum, dan tunjangan kinerja dibayar penuh. Aturan 2027 menunggu PP baru.',
+          'TPP pemerintah daerah dibayarkan sesuai kemampuan keuangan daerah; ubah persentasenya bila daerah Anda tidak membayar penuh.',
+          'Pensiunan menerima THR sebesar pensiun pokok + tunjangan keluarga + tunjangan pangan.',
+        ],
+        copy: copyText(['THR ASN (perkiraan)', `Gaji pokok: ${fmt(t.gapok)}`, t.kinerja ? `Tunjangan kinerja/TPP: ${fmt(t.kinerja)}` : '', `Total THR: ${fmt(t.total)}`]),
+      };
+    },
+
+    pensiun(v) {
+      const p = HK.pensiunPns({ gapokTerakhir: v.gapok, masaTahun: v.tahun, masaBulan: v.bulan, pasangan: v.pasangan, anak: v.anak });
+      const persenMentah = p.bpMentah / 100;
+      return {
+        head: { k: 'Perkiraan pensiun pokok + tunjangan keluarga', v: fmt(p.total), s: `Pensiun pokok <b>${fmt(p.pokok)}</b> (${bp(p.bp)} dari gaji pokok terakhir)` },
+        alerts: [
+          p.tahun < 10 ? { html: '<b>Masa kerja kurang dari 10 tahun.</b> Hak pensiun normal umumnya mensyaratkan masa kerja minimal 10 tahun saat mencapai batas usia pensiun.' } : null,
+          p.naikKeTerendah ? { info: true, html: `Hasil rumus di bawah batas terendah, jadi dinaikkan ke pensiun pokok terendah <b>${fmt(HK.RULES.pns.pensiunTerendah)}</b> (PP 8/2024).` } : null,
+        ].filter(Boolean),
+        groups: [
+          { title: 'Pensiun pokok', rows: [
+            L('Dasar pensiun (gaji pokok terakhir)', fmt(p.dasar)),
+            L('Masa kerja', `${p.tahun} th ${p.bulan} bln`),
+            L('2,5% × masa kerja', pc(persenMentah), '', p.bp !== p.bpMentah ? `dibatasi menjadi ${bp(p.bp)} (min. 40%, maks. 75%)` : 'antara 40% dan 75%'),
+            L('Pensiun pokok', fmt(p.pokok), 'total'),
+          ] },
+          { title: 'Tunjangan keluarga', rows: [
+            p.pasangan ? L('Suami/istri (10%)', fmt(p.pasangan)) : null,
+            p.tAnak ? L(`Anak (2% × ${p.jumlahAnak})`, fmt(p.tAnak)) : null,
+            L('Pensiun pokok + tunjangan keluarga', fmt(p.total), 'total big plus'),
+          ] },
+        ],
+        notes: [
+          'Rumus: 2,5% × masa kerja × gaji pokok terakhir, paling sedikit 40% dan paling banyak 75% (UU 11/1969); pensiun pokok terendah Rp1.748.100 (PP 8/2024).',
+          'Ini perkiraan. Jumlah resmi tercantum di SK pensiun dan dibayarkan PT Taspen; pembulatan masa kerja dan tunjangan lain bisa membuatnya berbeda.',
+        ],
+        copy: copyText(['Perkiraan pensiun PNS', `Gaji pokok terakhir: ${fmt(p.dasar)} · masa kerja ${p.tahun} th ${p.bulan} bln`, `Pensiun pokok: ${fmt(p.pokok)} (${bp(p.bp)})`, `Dengan tunjangan keluarga: ${fmt(p.total)}`]),
+      };
+    },
+
+    pesangon(v) {
+      if (v.hubungan === 'pkwt') {
+        const k = HK.kompensasiPkwt({ masaBulan: v.masaPkwt, upah: v.upah });
+        return {
+          head: { k: 'Uang kompensasi akhir kontrak (PKWT)', v: fmt(k.besaran), s: `${k.masa} bulan ÷ 12 × upah ${fmt(k.upah)}` },
+          alerts: k.masa < 1 ? [{ html: '<b>Belum berhak.</b> Uang kompensasi diberikan bila masa kerja minimal 1 bulan terus-menerus.' }] : [],
+          groups: [{ title: 'Uang kompensasi', rows: [L('Upah sebulan', fmt(k.upah), '', 'gaji pokok + tunjangan tetap'), L('Masa kerja kontrak', `${k.masa} bulan`), L('Uang kompensasi', fmt(k.besaran), 'total big plus')] }],
+          notes: ['Dasar: PP 35/2021 Pasal 15–16. Kompensasi dibayar saat PKWT berakhir, termasuk bila kontrak diperpanjang (dihitung per periode).', 'Tidak berlaku untuk tenaga kerja asing dan bila PKWT diakhiri lebih cepat oleh pekerja.'],
+          copy: copyText(['Uang kompensasi PKWT', `Masa kerja: ${k.masa} bulan · upah ${fmt(k.upah)}`, `Kompensasi: ${fmt(k.besaran)}`]),
+        };
+      }
+      const p = HK.pesangon({ alasan: v.alasan, upah: v.upah, masaTahun: v.tahun, masaBulan: v.bulan, sisaCuti: v.cuti, hariKerja: v.hariKerja, ongkosPulang: v.ongkos, uangPisah: v.pisah });
+      const kali = (x) => String(x).replace('.', ',') + '×';
+      return {
+        head: { k: 'Total pesangon diterima (setelah pajak)', v: fmt(p.bersih), s: `Bruto <b>${fmt(p.bruto)}</b> · PPh final ${fmt(p.pajak)}` },
+        alerts: [
+          { html: '<b>Aturan sedang berubah.</b> UU Pelindungan Ketenagakerjaan disahkan DPR pada 6 Oktober 2026 dan menghapus pengali 0,5×. Rumus barunya menunggu peraturan pelaksana; hitungan ini masih memakai PP 35/2021.' },
+        ],
+        groups: [
+          { title: p.alasan.label, rows: [
+            L('Upah sebulan', fmt(p.upah), '', 'gaji pokok + tunjangan tetap'),
+            L('Masa kerja', `${p.tahun} th ${p.bulan} bln`),
+            L(`Uang pesangon (${p.blnPesangon} bln × ${kali(p.alasan.pesangon)})`, fmt(p.uangPesangon), '', p.alasan.pesangon ? 'PP 35/2021' : 'tidak berhak untuk alasan ini'),
+            L(`Uang penghargaan masa kerja (${p.blnUpmk} bln × ${kali(p.alasan.upmk)})`, fmt(p.uangUpmk), '', p.blnUpmk ? '' : 'mulai masa kerja 3 tahun'),
+            L('Uang penggantian hak', fmt(p.uph), '', `sisa cuti ${fmt(p.cuti)} (upah sehari = upah ÷ ${p.pembagi})${p.ongkos ? ' + ongkos pulang' : ''}`),
+            p.alasan.pisah ? L('Uang pisah', fmt(p.pisah), '', 'besarnya diatur perjanjian kerja/PP/PKB') : null,
+            L('Total bruto', fmt(p.bruto), 'total'),
+          ] },
+          { title: 'Pajak final pesangon (PP 68/2009)', rows: p.lapisanPajak.map((l) => L(`${bp(l.bp)} × ${fmt(l.dasar)}`, fmt(-l.pajak), l.pajak ? 'minus' : '', l.sampai ? `lapisan s.d. ${fmt(l.sampai)}` : 'lapisan di atas Rp500 juta')).concat([
+            L('Total diterima', fmt(p.bersih), 'total big plus'),
+          ]) },
+        ],
+        notes: [
+          'Tabel bulan pesangon dan penghargaan masa kerja: PP 35/2021 Pasal 40 ayat (2) dan (3).',
+          'Pajak final: 0% sampai Rp50 juta, 5% sampai Rp100 juta, 15% sampai Rp500 juta, 25% di atasnya.',
+          'Jika perjanjian kerja, peraturan perusahaan, atau PKB mengatur lebih baik, yang berlaku adalah ketentuan yang lebih baik.',
+        ],
+        copy: copyText([`Pesangon — ${p.alasan.label}`, `Upah ${fmt(p.upah)} · masa kerja ${p.tahun} th ${p.bulan} bln`, `Pesangon: ${fmt(p.uangPesangon)}`, `Penghargaan masa kerja: ${fmt(p.uangUpmk)}`, `Penggantian hak: ${fmt(p.uph)}`, p.pisah ? `Uang pisah: ${fmt(p.pisah)}` : '', `Bruto: ${fmt(p.bruto)} · PPh final: ${fmt(p.pajak)}`, `Diterima: ${fmt(p.bersih)}`]),
+      };
+    },
+
+    kpr(v) {
+      const k = HK.kpr({ harga: v.harga, dpMode: v.dpMode, dp: v.dpMode === 'rp' ? v.dpRp : v.dpPersen, tenorTahun: v.tenor, bungaFixed: v.bunga, fixedTahun: v.jenis === 'anuitas' ? v.fixed : 0, bungaFloat: v.jenis === 'anuitas' ? v.floating : '', jenis: v.jenis, penghasilan: v.penghasilan });
+      const th = (n) => (n % 12 === 0 ? `${n / 12} tahun` : `${n} bulan`);
+      return {
+        head: { k: k.cicilanFloat ? `Cicilan per bulan (masa bunga tetap ${th(k.fixedBulan)})` : 'Cicilan per bulan', v: fmt(k.cicilanAwal), s: k.cicilanFloat ? `Setelah itu ± <b>${fmt(k.cicilanFloat)}</b>/bulan dengan bunga ${pc(k.bungaFloat)}` : `${k.jenis === 'flat' ? 'Bunga flat' : 'Bunga efektif (anuitas)'} ${pc(k.bungaFixed)} per tahun · ${th(k.tenorBulan)}` },
+        alerts: [
+          k.rasio !== null && k.rasio > 0.35 ? { html: `<b>Cicilan ${pc(Math.round(k.rasio * 1000) / 10)} dari penghasilan.</b> Bank umumnya meminta cicilan tidak lebih dari 30–40% penghasilan bulanan.` } : null,
+        ].filter(Boolean),
+        groups: [
+          { title: 'Pinjaman', rows: [
+            L('Harga', fmt(k.harga)),
+            L('Uang muka', fmt(-k.dp), 'minus', k.harga ? pc(Math.round((k.dp / k.harga) * 1000) / 10) + ' dari harga' : ''),
+            L('Pokok pinjaman', fmt(k.pokok), 'total'),
+          ] },
+          { title: 'Cicilan', rows: [
+            L(k.cicilanFloat ? `Cicilan masa bunga tetap (${pc(k.bungaFixed)})` : 'Cicilan per bulan', fmt(k.cicilanAwal)),
+            k.cicilanFloat ? L(`Cicilan setelah floating (${pc(k.bungaFloat)})`, fmt(k.cicilanFloat), '', 'perkiraan; bunga floating mengikuti bank') : null,
+            L('Total bunga', fmt(k.totalBunga), 'minus'),
+            L('Total pembayaran', fmt(k.totalBayar), 'total'),
+            k.rasio !== null ? L('Rasio cicilan terhadap penghasilan', pc(Math.round(k.rasio * 1000) / 10)) : null,
+          ] },
+        ],
+        table: { title: 'Ringkasan per tahun', cols: ['Tahun', 'Cicilan/bln', 'Pokok', 'Bunga', 'Sisa pokok'], rows: k.tahunan.map((t) => ({ cells: [String(t.tahun), fmt(t.cicilan), fmt(t.pokok), fmt(t.bunga), fmt(t.sisa)] })) },
+        notes: [
+          k.jenis === 'flat' ? 'Bunga flat dihitung dari pokok awal sepanjang tenor; biasa dipakai untuk kredit motor/mobil.' : 'Bunga efektif (anuitas) dihitung dari sisa pokok; cicilan tetap sama selama bunganya sama.',
+          'Belum termasuk biaya provisi, administrasi, notaris, asuransi, dan pajak pembelian properti.',
+        ],
+        copy: copyText([`Simulasi kredit ${k.jenis}`, `Pokok pinjaman: ${fmt(k.pokok)} · tenor ${th(k.tenorBulan)}`, `Cicilan: ${fmt(k.cicilanAwal)}/bulan`, k.cicilanFloat ? `Setelah floating: ± ${fmt(k.cicilanFloat)}/bulan` : '', `Total bunga: ${fmt(k.totalBunga)}`]),
+      };
+    },
+  };
+
+  // ---------- jalan ----------
+  let touched = false;
+  try { touched = !!localStorage.getItem(KEY); } catch (e) { /* abaikan */ }
+  let lastCopy = '';
+  function run() {
+    const v = read();
+    toggle(v);
+    let view;
+    try { view = VIEWS[calcId](v); }
+    catch (e) {
+      out.innerHTML = '<div class="rhead"><div class="k">Belum bisa dihitung</div><div class="s">Periksa kembali isian Anda.</div></div>';
+      if (window.console) console.error(e);
+      return;
+    }
+    render(view);
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(snapshot())); } catch (e) { /* abaikan */ } }
+  let timer = 0;
+  form.addEventListener('input', () => { touched = true; clearTimeout(timer); timer = setTimeout(() => { run(); save(); }, 60); });
+  form.addEventListener('change', () => { touched = true; run(); save(); });
+  form.addEventListener('submit', (e) => { e.preventDefault(); run(); });
+  const reset = document.querySelector('[data-reset]');
+  if (reset) reset.addEventListener('click', () => { apply(DEFAULTS); try { localStorage.removeItem(KEY); } catch (e) { /* abaikan */ } touched = false; run(); });
+
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+    document.body.appendChild(t); setTimeout(() => t.remove(), 2200);
+  }
+  out.addEventListener('click', (e) => {
+    if (e.target.closest('[data-copy]')) {
+      const done = () => toast('Rincian disalin. Tempel di WhatsApp atau catatan.');
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(lastCopy).then(done, () => fallbackCopy(lastCopy, done));
+      else fallbackCopy(lastCopy, done);
+    }
+    if (e.target.closest('[data-print]')) window.print();
+  });
+  function fallbackCopy(text, done) {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { toast('Gagal menyalin.'); }
+    ta.remove();
+  }
+
+  // Golongan PNS: isi gaji pokok terendah saat golongan diganti (kalau pengguna belum mengubah manual).
+  const gol = form.querySelector('[name="golongan"]');
+  const gapokEl = form.querySelector('[name="gapok"]');
+  if (gol && gapokEl && HK.RULES.pns.gapok) {
+    let manual = false;
+    gapokEl.addEventListener('input', () => { manual = true; });
+    gol.addEventListener('change', () => {
+      const r = HK.RULES.pns.gapok[gol.value];
+      const hint = form.querySelector('[data-gapok-hint]');
+      if (r && hint) hint.innerHTML = `Rentang ${gol.value} (PP 5/2024): <b>${fmt(r[0])}</b> – <b>${fmt(r[1])}</b>, tergantung masa kerja golongan. Lihat di SK atau slip gaji.`;
+      if (r && !manual) { gapokEl.value = nf.format(r[0]); run(); }
+    });
+    const r0 = HK.RULES.pns.gapok[gol.value];
+    const hint0 = form.querySelector('[data-gapok-hint]');
+    if (r0 && hint0) hint0.innerHTML = `Rentang ${gol.value} (PP 5/2024): <b>${fmt(r0[0])}</b> – <b>${fmt(r0[1])}</b>, tergantung masa kerja golongan. Lihat di SK atau slip gaji.`;
+  }
+
+  form.querySelectorAll('[data-type="money"]').forEach(formatMoneyInput);
+  run();
+})();
