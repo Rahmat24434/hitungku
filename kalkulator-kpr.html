@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kalkulator KPR &amp; Cicilan Kredit: Bunga Fixed, Floating, Flat | Hitungku</title>
+<meta name="description" content="Simulasi cicilan KPR, kredit mobil, atau motor: bunga efektif (anuitas) dengan masa fixed lalu floating, atau bunga flat. Lengkap dengan total bunga dan tabel per tahun.">
+<link rel="canonical" href="https://rahmat24434.github.io/hitungku/kalkulator-kpr.html">
+<meta name="theme-color" content="#0f7a5c">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hitungku">
+<meta property="og:locale" content="id_ID">
+<meta property="og:title" content="Kalkulator KPR &amp; Cicilan Kredit: Bunga Fixed, Floating, Flat | Hitungku">
+<meta property="og:description" content="Simulasi cicilan KPR, kredit mobil, atau motor: bunga efektif (anuitas) dengan masa fixed lalu floating, atau bunga flat. Lengkap dengan total bunga dan tabel per tahun.">
+<meta property="og:url" content="https://rahmat24434.github.io/hitungku/kalkulator-kpr.html">
+<meta property="og:image" content="https://rahmat24434.github.io/hitungku/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/hanken-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/style.css?v=c6918d9b">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Kalkulator KPR & Cicilan Kredit","url":"https://rahmat24434.github.io/hitungku/kalkulator-kpr.html","description":"Simulasi cicilan KPR, kredit mobil, atau motor: bunga efektif (anuitas) dengan masa fixed lalu floating, atau bunga flat. Lengkap dengan total bunga dan tabel per tahun.","applicationCategory":"FinanceApplication","operatingSystem":"Any","inLanguage":"id-ID","isAccessibleForFree":true,"dateModified":"2026-12-12","offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Kenapa cicilan KPR naik setelah masa fixed?","acceptedAnswer":{"@type":"Answer","text":"Karena bunga floating biasanya lebih tinggi dari bunga promosi fixed. Cicilan dihitung ulang dari sisa pokok dengan bunga baru."}},{"@type":"Question","name":"Mana yang lebih murah, bunga flat atau efektif?","acceptedAnswer":{"@type":"Answer","text":"Pada angka bunga yang sama, bunga flat lebih mahal karena dihitung dari pokok awal sepanjang tenor. Bunga flat 6% kira-kira setara bunga efektif sekitar 11% untuk tenor 3 tahun."}},{"@type":"Question","name":"Berapa idealnya cicilan dibanding gaji?","acceptedAnswer":{"@type":"Answer","text":"Bank umumnya meminta total cicilan tidak lebih dari 30–40% penghasilan bulanan."}}]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Hitungku","item":"https://rahmat24434.github.io/hitungku/"},{"@type":"ListItem","position":2,"name":"Kalkulator KPR & Cicilan Kredit","item":"https://rahmat24434.github.io/hitungku/kalkulator-kpr.html"}]}]}</script>
+</head>
+<body data-calc="kpr">
+<a class="skip" href="#isi">Langsung ke isi</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="./" aria-label="Hitungku, beranda"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0f7a5c"/><rect x="7" y="6.5" width="18" height="7" rx="2" fill="#e1f2ea"/><g fill="#e1f2ea"><circle cx="10" cy="18.5" r="1.9"/><circle cx="16" cy="18.5" r="1.9"/><circle cx="10" cy="24.5" r="1.9"/><circle cx="16" cy="24.5" r="1.9"/></g><rect x="20.1" y="16.6" width="3.8" height="9.8" rx="1.9" fill="#f2b84b"/></svg><span>Hitungku</span><small>kalkulator gaji &amp; pajak</small></a>
+<nav aria-label="Navigasi utama"><a class="hide-sm" href="kalkulator-pph-21.html">PPh 21</a><a class="hide-sm" href="kalkulator-thr.html">THR</a><a href="./#semua">Semua kalkulator</a><a class="sib hide-sm" href="https://rahmat24434.github.io/alatku/">Alatku</a></nav>
+</div></header>
+<main id="isi"><div class="wrap">
+<nav class="crumbs" aria-label="Lokasi"><a href="./">Beranda</a> › <span>Kalkulator KPR &amp; Cicilan Kredit</span></nav>
+<header class="phead"><h1>Kalkulator KPR &amp; Cicilan Kredit</h1><p class="lead">Simulasikan cicilan KPR dengan bunga fixed lalu floating, atau cicilan kendaraan dengan bunga flat.</p><div class="badges"><span class="badge ok">Aturan per 12 Desember 2026</span><span class="badge">Gratis, tanpa daftar</span><span class="badge">Data tidak dikirim ke mana pun</span></div></header>
+<section class="calc" aria-label="Kalkulator">
+<form class="card form" data-form novalidate autocomplete="off">
+<h2>Isi data</h2><p class="sub">Angka bunga dan tenor mengikuti penawaran bank.</p>
+<div class="fields"><div class="field"><label for="f-harga">Harga rumah/kendaraan</label><div class="inp"><span class="pre">Rp</span><input id="f-harga" name="harga" class="num" inputmode="numeric" autocomplete="off" data-type="money" value="500.000.000"></div></div>
+<div class="field"><span class="lbl" id="l-dpMode">Uang muka dalam</span><div class="seg" role="radiogroup" aria-labelledby="l-dpMode"><label><input type="radio" name="dpMode" value="persen" checked><span>Persen</span></label><label><input type="radio" name="dpMode" value="rp"><span>Rupiah</span></label></div></div>
+<div class="field" data-show="dpMode=persen"><label for="f-dpPersen">Uang muka</label><div class="inp"><input id="f-dpPersen" name="dpPersen" class="num" inputmode="decimal" autocomplete="off" data-type="number" value="10"><span class="suf">%</span></div></div>
+<div class="field" data-show="dpMode=rp"><label for="f-dpRp">Uang muka</label><div class="inp"><span class="pre">Rp</span><input id="f-dpRp" name="dpRp" class="num" inputmode="numeric" autocomplete="off" data-type="money" value="50.000.000"></div></div>
+<div class="field"><label for="f-tenor">Tenor</label><div class="inp"><input id="f-tenor" name="tenor" class="num" inputmode="decimal" autocomplete="off" data-type="number" value="15"><span class="suf">tahun</span></div></div>
+<div class="field"><span class="lbl" id="l-jenis">Jenis bunga</span><div class="seg" role="radiogroup" aria-labelledby="l-jenis"><label><input type="radio" name="jenis" value="anuitas" checked><span>Efektif/anuitas (KPR)</span></label><label><input type="radio" name="jenis" value="flat"><span>Flat (kendaraan)</span></label></div></div>
+<div class="row"><div class="field"><label for="f-bunga">Bunga per tahun</label><div class="inp"><input id="f-bunga" name="bunga" class="num" inputmode="decimal" autocomplete="off" data-type="number" value="5,5"><span class="suf">%</span></div></div><div class="field" data-show="jenis=anuitas"><label for="f-fixed">Masa bunga tetap</label><div class="inp"><input id="f-fixed" name="fixed" class="num" inputmode="decimal" autocomplete="off" data-type="number" value="3"><span class="suf">tahun</span></div></div></div>
+<div class="field" data-show="jenis=anuitas"><label for="f-floating">Bunga floating setelahnya</label><div class="inp"><input id="f-floating" name="floating" class="num" inputmode="decimal" autocomplete="off" data-type="number" value="11"><span class="suf">%</span></div><div class="hint">Perkiraan; bunga floating mengikuti suku bunga bank saat itu.</div></div>
+<div class="field"><label for="f-penghasilan">Penghasilan bulanan (opsional)</label><div class="inp"><span class="pre">Rp</span><input id="f-penghasilan" name="penghasilan" class="num" inputmode="numeric" autocomplete="off" data-type="money" value="0"></div><div class="hint">Untuk melihat rasio cicilan terhadap penghasilan.</div></div></div>
+<div class="formfoot"><span>Hasil diperbarui otomatis.</span><button type="button" class="linkbtn" data-reset>Atur ulang</button></div>
+</form>
+<aside class="card result" data-result aria-live="polite" aria-label="Hasil hitungan"><div class="rhead"><div class="k">Menghitung…</div><div class="v">Rp0</div><div class="s">Aktifkan JavaScript untuk melihat hasil.</div></div></aside>
+</section>
+<article class="article">
+
+<h2>Bunga efektif (anuitas) dan bunga flat</h2>
+<p><b>Anuitas</b> dipakai hampir semua KPR: bunga dihitung dari sisa pokok, cicilan tetap sama selama bunganya sama. Di awal tenor sebagian besar cicilan habis untuk bunga. <b>Flat</b> biasa dipakai kredit kendaraan: bunga dihitung dari pokok awal sepanjang tenor.</p>
+<span class="formula">Cicilan anuitas = P × r ÷ (1 − (1 + r)<sup>−n</sup>)<br>P = pokok pinjaman, r = bunga per bulan, n = jumlah bulan</span>
+<h2>Fixed lalu floating</h2>
+<p>KPR biasanya menawarkan bunga tetap (fixed) beberapa tahun pertama, lalu mengikuti bunga pasar (floating). Kalkulator menghitung ulang cicilan setelah masa fixed dari sisa pokok dengan bunga floating yang Anda isi.</p>
+<div class="example"><h3>Contoh: rumah Rp500 juta, DP 10%, tenor 15 tahun, fixed 5,5% 3 tahun lalu floating 11%</h3><div class="scroll"><table class="tbl"><thead><tr><th>Uraian</th><th>Jumlah</th></tr></thead><tbody><tr><td>Pokok pinjaman</td><td>Rp450.000.000</td></tr><tr><td>Cicilan 3 tahun pertama</td><td>Rp3.676.876</td></tr><tr><td>Cicilan setelah floating</td><td>Rp4.850.875</td></tr><tr><td>Total bunga</td><td>Rp380.893.556</td></tr></tbody></table></div></div>
+<p>Bank umumnya meminta cicilan tidak lebih dari 30–40% penghasilan bulanan. Biaya provisi, administrasi, notaris, asuransi, dan BPHTB belum termasuk.</p>
+<h2>Pertanyaan umum</h2>
+<div class="faq"><details><summary>Kenapa cicilan KPR naik setelah masa fixed?</summary><p>Karena bunga floating biasanya lebih tinggi dari bunga promosi fixed. Cicilan dihitung ulang dari sisa pokok dengan bunga baru.</p></details><details><summary>Mana yang lebih murah, bunga flat atau efektif?</summary><p>Pada angka bunga yang sama, bunga flat lebih mahal karena dihitung dari pokok awal sepanjang tenor. Bunga flat 6% kira-kira setara bunga efektif sekitar 11% untuk tenor 3 tahun.</p></details><details><summary>Berapa idealnya cicilan dibanding gaji?</summary><p>Bank umumnya meminta total cicilan tidak lebih dari 30–40% penghasilan bulanan.</p></details></div>
+
+<p class="hint">Hasil adalah perkiraan berdasarkan aturan per 12 Desember 2026. Untuk keputusan penting, cocokkan dengan slip gaji, bukti potong, atau tanyakan ke HRD/kantor pajak. Menemukan kesalahan? <a href="https://github.com/Rahmat24434/hitungku/issues" target="_blank" rel="noopener">Laporkan di sini</a>.</p>
+<h2>Kalkulator lain</h2>
+<div class="related"><a class="tile" href="kalkulator-gaji-bersih.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h12v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16" cy="14.5" r="1.3"/></svg></span><b>Gaji bersih</b><span>Take home pay setelah potongan BPJS dan PPh 21.</span></a><a class="tile" href="kalkulator-gaji-pns.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16L12 4z"/><path d="M6 10v8M10 10v8M14 10v8M18 10v8M4 21h16"/></svg></span><b>Gaji PNS</b><span>Gaji PNS per golongan dengan tunjangan dan potongan.</span></a><a class="tile" href="kalkulator-pph-21.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10l3 3v15H4V3z"/><path d="M8 8h5M8 12h8M8 16h4"/><path d="m14.5 18.5 4-4"/></svg></span><b>PPh 21 TER</b><span>Potongan pajak gaji per bulan dengan TER, plus hitungan Desember.</span></a></div>
+</article>
+</div></main>
+<footer class="foot"><div class="wrap">
+<div><a class="brand" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0f7a5c"/><rect x="7" y="6.5" width="18" height="7" rx="2" fill="#e1f2ea"/><g fill="#e1f2ea"><circle cx="10" cy="18.5" r="1.9"/><circle cx="16" cy="18.5" r="1.9"/><circle cx="10" cy="24.5" r="1.9"/><circle cx="16" cy="24.5" r="1.9"/></g><rect x="20.1" y="16.6" width="3.8" height="9.8" rx="1.9" fill="#f2b84b"/></svg><span>Hitungku</span></a><p>Kalkulator gaji, pajak, THR, dan pesangon yang gratis dan dihitung langsung di perangkat Anda. Aturan diperbarui 12 Desember 2026.</p><p><a href="https://saweria.co/raditsalju" target="_blank" rel="noopener">Dukung lewat Saweria</a></p></div>
+<div><h4>Karyawan</h4><ul><li><a href="kalkulator-pph-21.html">PPh 21 TER</a></li><li><a href="kalkulator-gaji-bersih.html">Gaji bersih</a></li><li><a href="kalkulator-thr.html">THR 2027</a></li><li><a href="kalkulator-lembur.html">Upah lembur</a></li><li><a href="panduan-lapor-spt-coretax.html">Panduan SPT Coretax</a></li></ul></div>
+<div><h4>ASN</h4><ul><li><a href="kalkulator-gaji-pns.html">Gaji PNS</a></li><li><a href="kalkulator-thr-asn.html">THR &amp; gaji 13 ASN</a></li><li><a href="kalkulator-pensiun-pns.html">Pensiun PNS</a></li></ul></div>
+<div><h4>Lainnya</h4><ul><li><a href="kalkulator-pesangon.html">Pesangon PHK</a></li><li><a href="kalkulator-kpr.html">KPR &amp; cicilan</a></li><li><a href="https://rahmat24434.github.io/alatku/">Alatku — kompres PDF &amp; foto</a></li><li><a href="tentang.html">Tentang</a></li><li><a href="privasi.html">Privasi</a></li></ul></div>
+<div class="base"><span>© 2026 Hitungku</span><span>Hasil hitungan bersifat perkiraan, bukan nasihat pajak atau hukum.</span><a href="https://github.com/Rahmat24434/hitungku/issues" target="_blank" rel="noopener">Laporkan kesalahan</a></div>
+</div></footer>
+<script src="assets/config.js?v=c6918d9b"></script>
+<script src="assets/calc.js?v=c6918d9b"></script>
+<script src="assets/ui.js?v=c6918d9b"></script>
+</body>
+</html>
