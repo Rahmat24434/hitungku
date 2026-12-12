@@ -72,8 +72,25 @@
     });
   }
   const DEFAULTS = snapshot();
-  const KEY = 'hitungku:' + calcId;
+  const KEY = 'hitungku:' + calcId + (calcId === 'umk' ? ':' + location.pathname.split('/').pop() : '');
   try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) apply(saved); } catch (e) { /* penyimpanan tidak tersedia */ }
+
+  // UMK: pilihan kabupaten/kota mengikuti provinsi.
+  const provEl = form.querySelector('[name="prov"]');
+  const kabEl = form.querySelector('[name="kab"]');
+  function isiKab(pilih) {
+    const P = HK.umkDaftar && HK.umkDaftar(provEl.value);
+    if (!P) return;
+    const nama = P.data.map((r) => r.nama).sort((a, b) => a.localeCompare(b, 'id'));
+    kabEl.innerHTML = nama.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+    kabEl.value = nama.includes(pilih) ? pilih : P.data[0].nama;
+  }
+  if (calcId === 'umk' && provEl && kabEl) {
+    let kabTersimpan = null;
+    try { kabTersimpan = (JSON.parse(localStorage.getItem(KEY) || 'null') || {}).kab || null; } catch (e) { /* abaikan */ }
+    isiKab(kabTersimpan || kabEl.value);
+    provEl.addEventListener('change', () => isiKab(null));
+  }
 
   // ---------- tampil/sembunyi bersyarat ----------
   function visible(cond, v) {
@@ -511,6 +528,37 @@
           'Pekerja dengan masa kerja 1 tahun atau lebih diupah berdasarkan struktur dan skala upah perusahaan.',
         ],
         copy: copyText([`UMP ${x.prov} 2027: ${fu(x.u27)}`, x.persen !== null && x.naik ? `Naik ${pc(Math.round(x.persen * 100) / 100)} dari 2026` : '', `Perkiraan gaji bersih (${v.status}): ${fmt(g.bersih)}`]),
+      };
+    },
+
+    umk(v) {
+      const P = HK.umkDaftar(v.prov);
+      if (!P) return { head: { k: 'Pilih provinsi', v: '—' } };
+      const x = P.data.find((r) => r.nama === v.kab) || P.data[0];
+      const rank = P.data.indexOf(x) + 1;
+      const fu = (u) => (u % 1 ? 'Rp' + u.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : fmt(u));
+      const g = HK.gajiBersih({ status: v.status, gaji: Math.round(x.umk), tunjanganTetap: 0, ikutBpjsKes: v.bpjsKes, ikutBpjsTk: v.bpjsTk, ikutJp: v.bpjsTk, jkk: 'sangat-rendah' });
+      const atas = x.ikutUmp ? `Tidak menetapkan UMK, memakai UMP ${esc(P.prov)}` : (x.atasUmp > 0.5 ? `<b>${pc(Math.round(x.persenAtasUmp * 100) / 100)}</b> di atas UMP ${esc(P.prov)} (${fu(P.ump)})` : `Sama dengan UMP ${esc(P.prov)}`);
+      const top = P.data[0], low = P.data[P.data.length - 1];
+      return {
+        head: { k: `UMK ${esc(x.nama)} 2027`, v: fu(x.umk), s: atas },
+        groups: [
+          { title: 'Perkiraan gaji bersih bila digaji sebesar UMK', rows: [
+            L('Gaji sebulan (UMK)', fmt(g.diterimaKotor)),
+            g.iuran.kes ? L('BPJS Kesehatan 1%', fmt(-g.iuran.kes), 'minus') : null,
+            g.iuran.jht ? L('JHT 2%', fmt(-g.iuran.jht), 'minus') : null,
+            g.iuran.jp ? L('Jaminan Pensiun 1%', fmt(-g.iuran.jp), 'minus') : null,
+            L(`PPh 21 (TER ${g.pph.kategori} ${bp(g.pph.bp)})`, fmt(-g.pph.pajak), g.pph.pajak ? 'minus' : '', g.pph.pajak ? `dari bruto ${fmt(g.brutoPajak)}` : 'bruto masih di bawah batas tarif 0%'),
+            L('Gaji bersih', fmt(g.bersih), 'total big plus'),
+          ] },
+          { title: `Posisi di ${esc(P.prov)}`, rows: [
+            L('Peringkat UMK', `${rank} dari ${P.data.length}`),
+            L(`Tertinggi: ${esc(top.nama)}`, fu(top.umk)),
+            L(`Terendah: ${esc(low.nama)}`, fu(low.umk)),
+          ] },
+        ],
+        notes: [`Dasar: ${esc(P.dasar)}. Berlaku mulai 1 Januari 2027.`, 'UMK berlaku bagi pekerja dengan masa kerja kurang dari 1 tahun. Usaha mikro dan kecil dikecualikan dari ketentuan upah minimum.'],
+        copy: copyText([`UMK ${x.nama} 2027: ${fu(x.umk)}`, `Perkiraan gaji bersih (${v.status}): ${fmt(g.bersih)}`]),
       };
     },
 

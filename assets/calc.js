@@ -105,6 +105,13 @@
       ['Papua Tengah', 4285848, 4285848], ['Papua Pegunungan', 4285850, null],
     ],
     // Zakat — SK Ketua BAZNAS No. 15/2026 (nisab pendapatan & jasa) dan No. 14/2026 (zakat fitrah & fidyah, wilayah Jabodetabek).
+    // UMK 2027 per kabupaten/kota (berlaku 1 Januari 2027). Daerah di `ikutUmp` tidak menetapkan UMK sehingga memakai UMP.
+    umk: {
+      'Jawa Barat': { slug: 'jawa-barat', dasar: 'Kepgub Jawa Barat No. 561/Kep.740-Kesra/2026 (24 Nov 2026)', ikutUmp: ['Kabupaten Ciamis', 'Kota Banjar'], data: [['Kota Bekasi', 6480058], ['Kabupaten Bekasi', 6427656], ['Kabupaten Karawang', 6296284], ['Kota Depok', 5924988], ['Kota Bogor', 5822374], ['Kabupaten Bogor', 5514215], ['Kabupaten Purwakarta', 5425150], ['Kota Bandung', 5075356], ['Kota Cimahi', 4350647], ['Kabupaten Bandung Barat', 4321021], ['Kabupaten Bandung', 4273454], ['Kabupaten Sumedang', 4269478], ['Kabupaten Sukabumi', 4116542], ['Kabupaten Subang', 4005385], ['Kabupaten Cianjur', 3600000], ['Kota Sukabumi', 3378628], ['Kabupaten Majalengka', 3254225], ['Kota Tasikmalaya', 3235155], ['Kabupaten Cirebon', 3181908], ['Kota Cirebon', 3123331], ['Kabupaten Tasikmalaya', 3115122], ['Kabupaten Kuningan', 3098744.89], ['Kabupaten Indramayu', 3097768], ['Kabupaten Garut', 3096369], ['Kabupaten Pangandaran', 3096369], ['Kabupaten Ciamis', 3000000], ['Kota Banjar', 3000000]] },
+      'Jawa Tengah': { slug: 'jawa-tengah', dasar: 'Keputusan Gubernur Jawa Tengah tentang UMK 2027 (25 Nov 2026)', ikutUmp: ['Kabupaten Grobogan', 'Kabupaten Kebumen', 'Kota Magelang'], data: [['Kota Semarang', 4011616], ['Kabupaten Demak', 3489893], ['Kabupaten Kendal', 3489893], ['Kabupaten Semarang', 3395000], ['Kabupaten Kudus', 3070000], ['Kabupaten Jepara', 2953879], ['Kabupaten Cilacap', 2953164], ['Kabupaten Batang', 2942346], ['Kota Salatiga', 2913163.72], ['Kota Pekalongan', 2895926], ['Kabupaten Pekalongan', 2833598], ['Kabupaten Karanganyar', 2797178], ['Kota Surakarta', 2796417], ['Kabupaten Pemalang', 2783773], ['Kabupaten Magelang', 2782877], ['Kota Tegal', 2755412], ['Kabupaten Tegal', 2749406], ['Kabupaten Boyolali', 2705000], ['Kabupaten Brebes', 2703615.67], ['Kabupaten Wonosobo', 2700000], ['Kabupaten Pati', 2700000], ['Kabupaten Klaten', 2699177], ['Kabupaten Temanggung', 2685000], ['Kabupaten Banjarnegara', 2680670], ['Kabupaten Blora', 2680670], ['Kabupaten Rembang', 2680670], ['Kabupaten Purworejo', 2670000], ['Kabupaten Sragen', 2670000], ['Kabupaten Wonogiri', 2668000], ['Kabupaten Sukoharjo', 2663000], ['Kabupaten Banyumas', 2657730], ['Kabupaten Purbalingga', 2655970.57], ['Kabupaten Grobogan', 2655454], ['Kabupaten Kebumen', 2655454], ['Kota Magelang', 2655454]] },
+      'Jawa Timur': { slug: 'jawa-timur', dasar: 'Kepgub Jawa Timur No. 100.3.3.1/778/013/2026 (25 Nov 2026)', ikutUmp: [], data: [['Kota Surabaya', 5659011.72], ['Kabupaten Gresik', 5559079.07], ['Kabupaten Sidoarjo', 5554948.87], ['Kabupaten Mojokerto', 5544949.96], ['Kabupaten Pasuruan', 5507242], ['Kabupaten Malang', 4062749.59], ['Kota Malang', 4008702], ['Kota Pasuruan', 3791144], ['Kota Batu', 3785139], ['Kabupaten Jombang', 3539522.40], ['Kabupaten Tuban', 3413111], ['Kabupaten Lamongan', 3406327], ['Kota Mojokerto', 3401069.36], ['Kabupaten Probolinggo', 3399270.54], ['Kabupaten Jember', 3277270.34], ['Kota Probolinggo', 3271062.86], ['Kabupaten Banyuwangi', 3223793], ['Kabupaten Bojonegoro', 2885229.22], ['Kota Kediri', 2881865], ['Kabupaten Kediri', 2839933], ['Kabupaten Tulungagung', 2828984], ['Kota Madiun', 2800208], ['Kota Blitar', 2797493.15], ['Kabupaten Blitar', 2758219.25], ['Kabupaten Nganjuk', 2751973], ['Kabupaten Bangkalan', 2750725], ['Kabupaten Lumajang', 2746942.13], ['Kabupaten Ngawi', 2743782.10], ['Kabupaten Sumenep', 2743120.58], ['Kabupaten Magetan', 2742533], ['Kabupaten Madiun', 2740308], ['Kabupaten Ponorogo', 2730636], ['Kabupaten Bondowoso', 2730000], ['Kabupaten Pacitan', 2730000], ['Kabupaten Pamekasan', 2730000], ['Kabupaten Sampang', 2730000], ['Kabupaten Situbondo', 2730000], ['Kabupaten Trenggalek', 2730000]] },
+      'Banten': { slug: 'banten', dasar: 'Kepgub Banten No. 714 Tahun 2026', ikutUmp: [], data: [['Kota Cilegon', 5926223.53], ['Kota Tangerang', 5750389.31], ['Kabupaten Tangerang', 5580783], ['Kota Tangerang Selatan', 5556970], ['Kabupaten Serang', 5552633.10], ['Kota Serang', 4982227.86], ['Kabupaten Lebak', 3601286.99], ['Kabupaten Pandeglang', 3587421.94]] },
+    },
     zakat: { tarifBp: 250, nisabTahun: 91681728, nisabBulan: 7640144, fitrahPerJiwa: 50000, fitrahBerasKg: 2.5, fitrahBerasLiter: 3.5, fidyahPerHari: 65000 },
   };
 
@@ -628,6 +635,16 @@
     return RULES.ump.map(([prov, u27, u26]) => ({ prov, u27, u26, naik: u26 ? u27 - u26 : null, persen: u26 ? ((u27 - u26) / u26) * 100 : null }));
   }
 
+
+  // ---------- UMK ----------
+  function umkDaftar(prov) {
+    const P = RULES.umk[prov];
+    if (!P) return null;
+    const ump = (RULES.ump.find((u) => u[0] === prov) || [])[1] || null;
+    const data = P.data.map(([nama, umk]) => ({ nama, umk, ikutUmp: P.ikutUmp.includes(nama), atasUmp: ump ? umk - ump : null, persenAtasUmp: ump ? ((umk - ump) / ump) * 100 : null }));
+    return { prov, ump, dasar: P.dasar, slug: P.slug, data: data.sort((a, b) => b.umk - a.umk) };
+  }
+
   // ---------- zakat ----------
   function zakatPenghasilan(o) {
     const Z = RULES.zakat;
@@ -690,7 +707,7 @@
     ptkpSetahun, terKategori, terTarif, pph21Ter, progresif, premiPemberiKerja, iuranPekerja, iuranPemberiKerjaLain,
     pph21Setahun, gajiBersih, thr, thrAsn, gajiPns, pensiunPns, pesangon, kompensasiPkwt, lembur, kpr,
     bulanPenuh, geserHari, parseTanggal,
-    infoTanggal, hariKerja, tambahHariKerja, liburPanjang, umpDaftar, zakatPenghasilan, zakatMal, zakatFitrah, terbilang, gayaHuruf,
+    infoTanggal, hariKerja, tambahHariKerja, liburPanjang, umpDaftar, umkDaftar, zakatPenghasilan, zakatMal, zakatFitrah, terbilang, gayaHuruf,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HK = api;

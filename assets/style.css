@@ -58,6 +58,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .top nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px;padding:8px 12px;border-radius:10px}
 .top nav a:hover{background:var(--surface-3)}
 .top nav a.sib{color:var(--muted)}
+.top nav .install{border:0;cursor:pointer;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:14px;padding:8px 12px;border-radius:10px;margin-left:4px}
+.top nav .install:hover{background:var(--accent-strong)}
 @media (max-width:640px){.brand small{display:none}.top nav a.hide-sm{display:none}}
 
 /* ---------- page head ---------- */
@@ -144,6 +146,8 @@ details.more>.fields{padding-bottom:6px}
 .tbl td{padding:6px;border-bottom:1px solid var(--line);font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tbl td:first-child{font-family:var(--body);color:var(--muted)}
 .tbl th:not(:first-child),.tbl td:not(:first-child){text-align:right}
+.tbl td.t{text-align:left;font-family:var(--body);white-space:normal}
+.tbl th.t{text-align:left}
 .tbl tr.hl td{background:var(--accent-soft);font-weight:600;color:var(--ink)}
 .scroll{overflow-x:auto;margin:0 -4px;padding:0 4px}
 @media (max-width:480px){.tbl{font-size:12.5px}.tbl td,.tbl th{padding:6px 4px}.rhead,.rbody{padding-left:16px;padding-right:16px}.ractions{padding:0 16px 16px}.support{margin:0 16px 18px}.form{padding:18px 16px 8px}details.more,.formfoot{margin:0 -16px;padding-left:16px;padding-right:16px}}
