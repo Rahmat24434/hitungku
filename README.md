@@ -11,7 +11,11 @@ Kalkulator gaji, pajak, dan THR gratis berbahasa Indonesia: https://rahmat24434.
 - [Pensiun PNS](https://rahmat24434.github.io/hitungku/kalkulator-pensiun-pns.html) — Perkiraan pensiun pokok PNS dan tunjangan keluarga.
 - [Pesangon PHK](https://rahmat24434.github.io/hitungku/kalkulator-pesangon.html) — Pesangon, penghargaan masa kerja, dan pajak final PHK.
 - [KPR & cicilan](https://rahmat24434.github.io/hitungku/kalkulator-kpr.html) — Cicilan KPR fixed→floating atau kredit kendaraan bunga flat.
+- [Hari kerja](https://rahmat24434.github.io/hitungku/kalkulator-hari-kerja.html) — Jumlah hari kerja dan tanggal tenggat, sudah memperhitungkan libur 2027.
+- [UMP 2027](https://rahmat24434.github.io/hitungku/ump-2027.html) — UMP 2027 di 38 provinsi dan gaji bersih bila digaji sesuai UMP.
+- [Zakat](https://rahmat24434.github.io/hitungku/kalkulator-zakat.html) — Zakat penghasilan, harta, dan fitrah sesuai nisab BAZNAS.
 - [Panduan SPT Coretax](https://rahmat24434.github.io/hitungku/panduan-lapor-spt-coretax.html) — Langkah lapor SPT Tahunan karyawan di Coretax, batas 31 Maret 2027.
+- [Kalender 2027](https://rahmat24434.github.io/hitungku/kalender-2027.html) — Libur nasional, cuti bersama, dan long weekend 2027 lengkap.
 
 Semua hitungan berjalan di browser; tidak ada data yang dikirim ke server.
 
