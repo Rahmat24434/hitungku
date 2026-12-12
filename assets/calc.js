@@ -131,6 +131,70 @@
     hijriahKhusus: { '2027-03-09': [30, 9, 1448] },
     // SPT Tahunan PPh orang pribadi tahun pajak 2026: batas lapor 31 Maret 2027, denda terlambat Rp100.000 (UU KUP Pasal 7).
     spt: { tahunPajak: 2026, batas: '2027-03-31', denda: 100000, masaBerlakuBilling: 14 },
+    // Pajak kendaraan bermotor (PKB) — UU 1/2022 (HKPD) Pasal 6–11 & 83, PP 35/2023, Perda/Qanun pajak daerah tiap provinsi.
+    pkb: {
+      opsen: 66,                 // opsen PKB 66% dari PKB terutang, dipungut bersama PKB untuk kabupaten/kota (kecuali DKI Jakarta)
+      bunga: 1, bungaMaks: 24,   // sanksi bunga 1% per bulan, paling lama 24 bulan, bagian bulan dihitung sebulan (PP 35/2023)
+      // Dasar pengenaan = NJKB × bobot (koefisien Permendagri, dikutip Pergub DKI 42/2025).
+      bobot: { motor: 1, sedan: 1.025, minibus: 1.05, pickup: 1.085, mikrobus: 1.085, bus: 1.1, trukRingan: 1.3, truk: 1.4 },
+      // SWDKLLJ Jasa Raharja setahun — PMK 16/PMK.010/2017 Pasal 5; kartu Rp3.000 (Pasal 6);
+      // denda (Pasal 7): telat 1–90 hari 25%, 91–180 hari 50%, 181–270 hari 75%, lebih 270 hari 100%, paling banyak Rp100.000.
+      swdkllj: { motorKecil: 32000, motorBesar: 80000, mobil: 140000, bus: 150000, barangBesar: 160000, kartu: 3000, dendaMaks: 100000, denda: [[90, 25], [180, 50], [270, 75], [Infinity, 100]] },
+      // PNBP Polri — Lampiran PP 76/2020: [roda 2/3, roda 4 atau lebih].
+      pnbp: { stnk: [100000, 200000], tnkb: [60000, 100000], bpkb: [225000, 375000], mutasi: [150000, 250000] },
+      // Tarif PKB orang pribadi per provinsi (persen). t = kendaraan ke-1, ke-2, …; angka terakhir berlaku untuk seterusnya.
+      // umum = angkutan umum/sosial/pemerintah. Data dicek dari Perda/Qanun dan pemberitaan per Desember 2026.
+      prov: {
+        'Aceh': { t: [1, 1.2, 1.4, 6], dasar: 'Qanun Aceh 4/2024', basis: 'NIK' },
+        'Sumatera Utara': { t: [1], dasar: 'Perda Sumut 1/2024' },
+        'Sumatera Barat': { t: [1.05], dasar: 'Perda Sumbar 8/2023' },
+        'Riau': { t: [1], dasar: 'Perda Riau 2/2024' },
+        'Jambi': { t: [1], dasar: 'Perda Jambi 5/2024' },
+        'Sumatera Selatan': { t: [1], dasar: 'Perda Sumsel 3/2023' },
+        'Bengkulu': { t: [1.2], dasar: 'Perda Bengkulu 7/2023' },
+        'Lampung': { t: [1, 1.25, 1.5, 1.75, 2], dasar: 'Perda Lampung 4/2024', roda: true },
+        'Kepulauan Bangka Belitung': { t: [1], dasar: 'Perda Babel 2/2024', ket: 'badan usaha 1,2%' },
+        'Kepulauan Riau': { t: [1.05], dasar: 'Perda Kepri 1/2024' },
+        'DKI Jakarta': { t: [2, 3, 4, 5, 6], dasar: 'Perda DKI 1/2024', roda: true, tanpaOpsen: true },
+        'Jawa Barat': { t: [1.12, 1.62, 2.12, 2.62, 3.12], dasar: 'Perda Jabar 9/2023' },
+        'Jawa Tengah': { t: [1.05, 1.4, 1.75, 2.1, 2.45], dasar: 'Perda Jateng 12/2023' },
+        'DI Yogyakarta': { t: [0.9, 1.4, 1.9, 2.4, 2.9], dasar: 'Perda DIY 11/2023' },
+        'Jawa Timur': { t: [1.2, 1.7, 2.2, 2.7, 3.2], dasar: 'Perda Jatim 8/2023', progMotorMin: 250, ket: 'sepanjang 2026 Pemprov memotong dasar pengenaan PKB 24,7% lewat keringanan; cek kebijakan 2027' },
+        'Banten': { t: [1.2, 1.4, 1.7, 2.1, 2.4], dasar: 'Perda Banten 1/2024' },
+        'Bali': { t: [1.2], dasar: 'Perda Bali 1/2024', motorKecil: { batas: 200, persen: 1.055 } },
+        'Nusa Tenggara Barat': { t: [1.025], dasar: 'Perda NTB 2/2024 jo. 3/2026', besar: { motor: 150, mobil: 1500, persen: 1.075 } },
+        'Nusa Tenggara Timur': { t: [1.2, 1.5, 1.8, 2.1, 2.4], dasar: 'Perda NTT 1/2024' },
+        'Kalimantan Barat': { t: [1.1, 2, 3, 4, 5], dasar: 'Perda Kalbar 1/2024' },
+        'Kalimantan Tengah': { t: [1.2], dasar: 'Perda Kalteng 8/2023', ket: 'sejak 5 Januari 2025 Pemprov menurunkan tarif 0,2 poin lewat keputusan gubernur' },
+        'Kalimantan Selatan': { t: [1.2], dasar: 'Perda Kalsel 1/2024', ket: 'lewat Pergub insentif tahunan, beban yang dibayar menjadi 0,9%', efektif: 0.9 },
+        'Kalimantan Timur': { t: [0.8, 0.9, 1, 1.1, 1.2], dasar: 'Perda Kaltim 1/2024' },
+        'Kalimantan Utara': { t: [1.2], dasar: 'Perda Kaltara 1/2024' },
+        'Sulawesi Utara': { t: [1.2, 1.5, 1.75, 2, 2.25, 2.5], dasar: 'Perda Sulut 1/2024', roda: true, motorFlat: 200 },
+        'Sulawesi Tengah': { t: [1], dasar: 'Perda Sulteng 7/2023' },
+        'Sulawesi Selatan': { t: [1], dasar: 'Perda Sulsel 1/2024' },
+        'Sulawesi Tenggara': { t: [0.9, 1.2, 1.5, 1.75, 2], dasar: 'Perda Sultra 2/2024', roda: true },
+        'Gorontalo': { t: [1], dasar: 'Perda Gorontalo 1/2024' },
+        'Sulawesi Barat': { t: [1], dasar: 'Perda Sulbar 4/2024' },
+        'Maluku': { t: [1.2, 6], dasar: 'Perda Maluku 2/2024' },
+        'Maluku Utara': { t: [1.2, 6], dasar: 'Perda Malut 2/2024' },
+        'Papua': { t: [1.05], dasar: 'Perda Papua 1/2024' },
+        'Papua Barat': { t: [1.07, 2, 3, 4, 5], dasar: 'Perda Papua Barat 1/2024' },
+        'Papua Selatan': { t: [1.05], dasar: 'Perda Papua Selatan 8/2025' },
+        'Papua Tengah': { t: [1.05], dasar: 'Perda Papua Tengah 6/2025' },
+        'Papua Pegunungan': { t: null, dasar: 'belum terverifikasi' },
+        'Papua Barat Daya': { t: null, dasar: 'Perda Papua Barat Daya 3/2025 (naskah belum terbit)' },
+      },
+    },
+    // Biaya beli rumah. BPHTB: UU HKPD (tarif paling tinggi 5%, NPOPTKP paling sedikit Rp80 juta untuk perolehan pertama).
+    // PPh final penjual: PP 34/2016 (2,5%; 1% rumah sederhana oleh pengembang). Honor PPAT paling banyak 1% (PP 24/2016 Pasal 32).
+    // PPN rumah baru 12% × DPP 11/12 = 11% (PMK 131/2024); DTP 100% atas bagian harga s.d. Rp2 miliar untuk rumah ≤ Rp5 miliar
+    // (PMK 90/2025 untuk 2026, diperpanjang pemerintah sampai 31 Desember 2027). PNBP BPN: PP 128/2015.
+    rumah: {
+      bphtbMaks: 5, npoptkp: 80000000, pphJual: 2.5, pphRumahSederhana: 1, ppat: 1,
+      ppnEfektif: 11, dtpBagian: 2000000000, dtpMaksHarga: 5000000000, dtpSampai: '2027-12-31',
+      bpnPeralihanTetap: 50000, bpnPermil: 1, bpnCek: 50000, roya: 50000,
+      ht: [[250000000, 50000], [1000000000, 200000], [10000000000, 2500000], [1000000000000, 25000000], [null, 50000000]],
+    },
   };
 
   // ---------- util ----------
@@ -889,8 +953,204 @@
     };
   }
 
+  // ---------- pajak kendaraan ----------
+  function tambahBulan(iso, k) {
+    const t = parseTanggal(iso);
+    const akhir = new Date(Date.UTC(t.y, t.m - 1 + k + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(t.y, t.m - 1 + k, Math.min(t.d, akhir))).toISOString().slice(0, 10);
+  }
+  function selisihHari(a, b) {
+    const x = parseTanggal(a), y = parseTanggal(b);
+    return Math.round((Date.UTC(y.y, y.m - 1, y.d) - Date.UTC(x.y, x.m - 1, x.d)) / 86400000);
+  }
+  /** Bulan keterlambatan: dari jatuh tempo sampai tanggal bayar, bagian bulan dihitung sebulan penuh (PP 35/2023). */
+  function bulanTelat(jatuhTempo, bayar) {
+    if (!parseTanggal(jatuhTempo) || !parseTanggal(bayar) || bayar <= jatuhTempo) return 0;
+    const penuh = bulanPenuh(jatuhTempo, bayar);
+    return penuh + (bayar > tambahBulan(jatuhTempo, penuh) ? 1 : 0);
+  }
+  const RODA2 = (jenis) => (jenis === 'motor' ? 0 : 1);
+
+  /** Tarif SWDKLLJ setahun menurut jenis dan isi silinder (PMK 16/PMK.010/2017 Pasal 5). */
+  function tarifSwdkllj(jenis, cc) {
+    const S = RULES.pkb.swdkllj, c = n(cc);
+    if (jenis === 'motor') return c > 0 && c < 50 ? 0 : c > 250 ? S.motorBesar : S.motorKecil;
+    if (jenis === 'mikrobus' || jenis === 'bus') return S.bus;
+    if (jenis === 'truk') return S.barangBesar;
+    if (jenis === 'pickup' || jenis === 'trukRingan') return c > 2400 ? S.barangBesar : S.mobil;
+    return S.mobil;
+  }
+  function dendaSwdkllj(tarif, hariTelat) {
+    const S = RULES.pkb.swdkllj;
+    if (hariTelat <= 0 || !tarif) return 0;
+    const persen = S.denda.find(([batas]) => hariTelat <= batas)[1];
+    return Math.min(S.dendaMaks, Math.round((tarif * persen) / 100));
+  }
+
+  /**
+   * Tarif PKB menurut Perda provinsi. ke = urutan kepemilikan (1..). Hasil: { persen, idx, progresif, perda } atau null.
+   */
+  function tarifPkb(prov, jenis, cc, ke) {
+    const P = RULES.pkb.prov[prov];
+    if (!P || !P.t) return null;
+    const c = n(cc);
+    if (P.motorKecil) {
+      const kecil = jenis === 'motor' && c <= P.motorKecil.batas;
+      return { persen: kecil ? P.motorKecil.persen : P.t[0], idx: 0, progresif: false };
+    }
+    if (P.besar) {
+      const besar = jenis === 'motor' ? c > P.besar.motor : c > P.besar.mobil;
+      return { persen: besar ? P.besar.persen : P.t[0], idx: 0, progresif: false };
+    }
+    let idx = Math.max(0, Math.floor(n(ke)) - 1);
+    let progresif = P.t.length > 1;
+    if (P.progMotorMin && jenis === 'motor' && c < P.progMotorMin) { idx = 0; progresif = false; }
+    if (P.motorFlat && jenis === 'motor' && c <= P.motorFlat) { idx = 0; progresif = false; }
+    idx = Math.min(idx, P.t.length - 1);
+    return { persen: P.t[idx], idx, progresif };
+  }
+
+  /**
+   * Pajak kendaraan tahunan + denda telat + SWDKLLJ + ganti STNK/pelat 5 tahunan.
+   * o: { prov, jenis, cc, mode: 'tagihan'|'njkb', pkbPokok, opsen (0 = otomatis), njkb, ke, tarifSendiri (persen, 0 = Perda),
+   *      keringanan (persen dari dasar pengenaan), jatuhTempo, tglBayar ('YYYY-MM-DD'), limaTahun }
+   */
+  function pkb(o) {
+    const R = RULES.pkb;
+    const P = R.prov[o.prov] || {};
+    const jenis = R.bobot[o.jenis] ? o.jenis : 'motor';
+    const roda = RODA2(jenis);
+    const cc = n(o.cc);
+    let pokok, dpp = 0, bobot = R.bobot[jenis], tarif = null, perda = null, keringananRp = 0, tanpaTarif = false;
+    if (o.mode === 'njkb') {
+      const njkb = Math.max(0, rp(o.njkb));
+      dpp = Math.round(njkb * bobot);
+      perda = tarifPkb(o.prov, jenis, cc, o.ke);
+      tarif = n(o.tarifSendiri) > 0 ? n(o.tarifSendiri) : perda ? perda.persen : 0;
+      tanpaTarif = !(tarif > 0);
+      const k = Math.min(100, Math.max(0, n(o.keringanan)));
+      const penuh = Math.round((dpp * tarif) / 100);
+      pokok = Math.round((dpp * (100 - k) * tarif) / 10000);
+      keringananRp = penuh - pokok;
+    } else {
+      pokok = Math.max(0, rp(o.pkbPokok));
+    }
+    const opsenOtomatis = !(rp(o.opsen) > 0) || o.mode === 'njkb';
+    const opsen = P.tanpaOpsen ? 0 : opsenOtomatis ? Math.round((pokok * R.opsen) / 100) : rp(o.opsen);
+    const sw = tarifSwdkllj(jenis, cc);
+
+    // Kewajiban tahunan yang sudah lewat jatuh tempo pada tanggal bayar.
+    const bayar = parseTanggal(o.tglBayar) ? o.tglBayar : null;
+    const jt = parseTanggal(o.jatuhTempo) ? o.jatuhTempo : null;
+    const tahunan = [];
+    if (jt && bayar && bayar > jt) {
+      for (let k = 0; k < 30; k++) {
+        const d = tambahBulan(jt, 12 * k);
+        if (d >= bayar) break;
+        const bulan = bulanTelat(d, bayar);
+        const bulanKena = Math.min(R.bungaMaks, bulan);
+        const hari = selisihHari(d, bayar);
+        tahunan.push({
+          jatuhTempo: d, bulan, bulanKena, hari,
+          bungaPkb: Math.round((pokok * R.bunga * bulanKena) / 100),
+          bungaOpsen: Math.round((opsen * R.bunga * bulanKena) / 100),
+          dendaSw: dendaSwdkllj(sw, hari),
+        });
+      }
+    }
+    if (!tahunan.length) tahunan.push({ jatuhTempo: jt, bulan: 0, bulanKena: 0, hari: 0, bungaPkb: 0, bungaOpsen: 0, dendaSw: 0 });
+    const tahun = tahunan.length;
+    const sum = (k) => tahunan.reduce((s, t) => s + t[k], 0);
+    const bungaPkb = sum('bungaPkb'), bungaOpsen = sum('bungaOpsen'), dendaSw = sum('dendaSw');
+    const kartu = R.swdkllj.kartu;
+    const stnk = o.limaTahun ? R.pnbp.stnk[roda] : 0;
+    const tnkb = o.limaTahun ? R.pnbp.tnkb[roda] : 0;
+    const pajakSetahun = pokok + opsen;
+    const total = tahun * (pokok + opsen + sw) + kartu + bungaPkb + bungaOpsen + dendaSw + stnk + tnkb;
+    return {
+      prov: o.prov, P, jenis, roda: roda ? 4 : 2, cc, mode: o.mode === 'njkb' ? 'njkb' : 'tagihan',
+      dpp, bobot, tarif, perda, tanpaTarif, keringananRp,
+      pokok, opsen, adaOpsen: !P.tanpaOpsen, pajakSetahun, sw, kartu,
+      tahunan, tahun, bulanTelat: tahunan[0].bulan, hariTelat: tahunan[0].hari,
+      bungaPkb, bungaOpsen, dendaSw, denda: bungaPkb + bungaOpsen + dendaSw,
+      stnk, tnkb, total,
+    };
+  }
+
+  /** Biaya balik nama kendaraan bekas (BBNKB penyerahan kedua tidak dipungut sejak 5 Januari 2025, UU HKPD). */
+  function balikNamaKendaraan(o) {
+    const R = RULES.pkb.pnbp, roda = RODA2(o.jenis);
+    const bpkb = R.bpkb[roda], stnk = R.stnk[roda], tnkb = o.gantiPelat ? R.tnkb[roda] : 0, mutasi = o.mutasi ? R.mutasi[roda] : 0;
+    return { bpkb, stnk, tnkb, mutasi, total: bpkb + stnk + tnkb + mutasi };
+  }
+
+  // ---------- biaya beli rumah ----------
+  function pnbpHakTanggungan(nilai) {
+    const x = rp(nilai);
+    if (x <= 0) return 0;
+    return RULES.rumah.ht.find(([batas]) => batas === null || x <= batas)[1];
+  }
+  /**
+   * o: { harga, jenis: 'bekas'|'baru', subsidi, bebasBphtb, njop, npoptkp, pertama, tarifBphtb (persen), diskonBphtb (persen),
+   *      ppnDtp, ppat (persen), nilaiTanah, kpr, dpPersen, provisi (persen), admin, appraisal, asuransi, notarisKpr }
+   */
+  function biayaRumah(o) {
+    const R = RULES.rumah;
+    const harga = Math.max(0, rp(o.harga));
+    const baru = o.jenis === 'baru';
+    const subsidi = baru && !!o.subsidi;
+    // BPHTB
+    const npop = Math.max(harga, Math.max(0, rp(o.njop)));
+    const npoptkp = o.pertama === false ? 0 : Math.max(0, rp(o.npoptkp));
+    const tarifBphtb = Math.min(R.bphtbMaks, Math.max(0, n(o.tarifBphtb)));
+    const dasarBphtb = Math.max(0, npop - npoptkp);
+    const bphtbPokok = Math.round((dasarBphtb * tarifBphtb) / 100);
+    const bebasBphtb = subsidi && o.bebasBphtb !== false;
+    const diskonBphtb = bebasBphtb ? bphtbPokok : Math.round((bphtbPokok * Math.min(100, Math.max(0, n(o.diskonBphtb)))) / 100);
+    const bphtb = bphtbPokok - diskonBphtb;
+    // PPN rumah baru dari pengembang
+    let ppn = 0, ppnDtp = 0, dtpBerlaku = false;
+    if (baru && !subsidi) {
+      ppn = Math.round((harga * R.ppnEfektif) / 100);
+      dtpBerlaku = o.ppnDtp !== false && harga <= R.dtpMaksHarga;
+      if (dtpBerlaku) ppnDtp = Math.round((Math.min(harga, R.dtpBagian) * R.ppnEfektif) / 100);
+    }
+    const ppnBayar = ppn - ppnDtp;
+    // Akta PPAT dan BPN
+    const ppatPersen = Math.min(R.ppat, Math.max(0, n(o.ppat)));
+    const ppat = Math.round((harga * ppatPersen) / 100);
+    const nilaiTanah = rp(o.nilaiTanah) > 0 ? rp(o.nilaiTanah) : harga;
+    const bpnBalikNama = Math.round((nilaiTanah * R.bpnPermil) / 1000) + R.bpnPeralihanTetap;
+    const bpnCek = R.bpnCek;
+    // KPR
+    let k = null;
+    if (o.kpr) {
+      const dp = Math.round((harga * Math.min(100, Math.max(0, n(o.dpPersen)))) / 100);
+      const plafon = Math.max(0, harga - dp);
+      k = {
+        dp, plafon,
+        provisi: Math.round((plafon * Math.max(0, n(o.provisi))) / 100),
+        admin: Math.max(0, rp(o.admin)), appraisal: Math.max(0, rp(o.appraisal)),
+        asuransi: Math.max(0, rp(o.asuransi)), notaris: Math.max(0, rp(o.notarisKpr)),
+        ht: pnbpHakTanggungan(plafon),
+      };
+      k.total = k.provisi + k.admin + k.appraisal + k.asuransi + k.notaris + k.ht;
+    }
+    const pajak = bphtb + ppnBayar;
+    const transaksi = ppat + bpnBalikNama + bpnCek;
+    const pembeli = pajak + transaksi + (k ? k.total : 0);
+    const uangAwal = (k ? k.dp : harga) + pembeli;
+    const pphPenjual = baru ? 0 : Math.round((harga * R.pphJual) / 100);
+    return {
+      harga, baru, subsidi, npop, npoptkp, tarifBphtb, dasarBphtb, bphtbPokok, diskonBphtb, bebasBphtb, bphtb,
+      ppn, ppnDtp, ppnBayar, dtpBerlaku, ppatPersen, ppat, nilaiTanah, nilaiTanahDiisi: rp(o.nilaiTanah) > 0, bpnBalikNama, bpnCek,
+      kpr: k, pajak, transaksi, pembeli, uangAwal, pphPenjual, persenBiaya: harga ? (pembeli / harga) * 100 : 0,
+    };
+  }
+
   const api = {
     RULES, STATUSES, ALASAN_PHK, HARI, n, rp, pct, floorK,
+    pkb, tarifPkb, tarifSwdkllj, dendaSwdkllj, bulanTelat, tambahBulan, selisihHari, balikNamaKendaraan, biayaRumah, pnbpHakTanggungan,
     waktuSalat, imsakiyah, sekarangDi, tabelImsakiyahHtml, jamMenit, ZONA, WAKTU, cekSpt,
     jadwalBulan, waktuBerikut, arahKiblat, tanggalHijriah, tabelBulanHtml, SHOLAT, NAMA_WAKTU, BULAN_ID, BULAN_HIJRIAH,
     ptkpSetahun, terKategori, terTarif, pph21Ter, progresif, premiPemberiKerja, iuranPekerja, iuranPemberiKerjaLain,

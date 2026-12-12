@@ -73,7 +73,7 @@
   }
   const DEFAULTS = snapshot();
   // Halaman UMK dan imsakiyah per daerah menyimpan isiannya sendiri-sendiri.
-  const KEY = 'hitungku:' + calcId + (calcId === 'umk' || calcId === 'imsakiyah' || calcId === 'sholat' ? ':' + (location.pathname.split('/').pop() || 'index') : '');
+  const KEY = 'hitungku:' + calcId + (calcId === 'umk' || calcId === 'imsakiyah' || calcId === 'sholat' || calcId === 'pkb' ? ':' + (location.pathname.split('/').pop() || 'index') : '');
   try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) apply(saved); } catch (e) { /* penyimpanan tidak tersedia */ }
 
   // UMK: pilihan kabupaten/kota mengikuti provinsi.
@@ -478,7 +478,7 @@
         table: { title: 'Ringkasan per tahun', cols: ['Tahun', 'Cicilan/bln', 'Pokok', 'Bunga', 'Sisa pokok'], rows: k.tahunan.map((t) => ({ cells: [String(t.tahun), fmt(t.cicilan), fmt(t.pokok), fmt(t.bunga), fmt(t.sisa)] })) },
         notes: [
           k.jenis === 'flat' ? 'Bunga flat dihitung dari pokok awal sepanjang tenor; biasa dipakai untuk kredit motor/mobil.' : 'Bunga efektif (anuitas) dihitung dari sisa pokok; cicilan tetap sama selama bunganya sama.',
-          'Belum termasuk biaya provisi, administrasi, notaris, asuransi, dan pajak pembelian properti.',
+          'Belum termasuk provisi, administrasi, notaris, asuransi, dan pajak pembelian; hitung di <a href="kalkulator-biaya-beli-rumah.html">Kalkulator Biaya Beli Rumah</a>.',
         ],
         copy: copyText([`Simulasi kredit ${k.jenis}`, `Pokok pinjaman: ${fmt(k.pokok)} · tenor ${th(k.tenorBulan)}`, `Cicilan: ${fmt(k.cicilanAwal)}/bulan`, k.cicilanFloat ? `Setelah floating: ± ${fmt(k.cicilanFloat)}/bulan` : '', `Total bunga: ${fmt(k.totalBunga)}`]),
       };
@@ -796,6 +796,150 @@
           `Penghasilan neto: ${fmt(r.neto)} · PKP: ${fmt(r.pkp)}`,
           `PPh terutang: ${fmt(r.terutang)} · sudah dipotong: ${fmt(r.kredit)}`,
           `${label}${r.status === 'nihil' ? '' : ': ' + fmt(Math.abs(r.selisih))}`,
+        ]),
+      };
+    },
+
+    pkb(v) {
+      const R = HK.RULES.pkb;
+      const P = R.prov[v.prov] || {};
+      const cc = v.jenis === 'motor' ? v.ccMotor : v.ccMobil;
+      const p3 = (x) => x.toLocaleString('id-ID', { maximumFractionDigits: 3 }) + '%';
+      const tp = (iso) => { const t = HK.parseTanggal(iso); return t ? new Date(Date.UTC(t.y, t.m - 1, t.d)).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—'; };
+      const sekarang = new Date();
+      const hariIni = `${sekarang.getFullYear()}-${String(sekarang.getMonth() + 1).padStart(2, '0')}-${String(sekarang.getDate()).padStart(2, '0')}`;
+      const JENIS = { motor: 'Sepeda motor', sedan: 'Sedan', minibus: 'MPV/SUV/minibus', pickup: 'Pick-up/blind van', mikrobus: 'Mikrobus', bus: 'Bus', trukRingan: 'Truk ringan', truk: 'Truk' };
+      const opsenNote = P.tanpaOpsen ? 'DKI Jakarta tidak memungut opsen' : '';
+
+      if (v.mode === 'balik') {
+        const b = HK.balikNamaKendaraan({ jenis: v.jenis, gantiPelat: v.gantiPelat, mutasi: v.mutasi });
+        const r2 = v.jenis === 'motor';
+        return {
+          head: { k: `Biaya balik nama ${r2 ? 'motor' : 'mobil'} bekas (PNBP)`, v: fmt(b.total), s: 'Bea balik nama (BBNKB) untuk kendaraan bekas <b>tidak dipungut</b> sejak 5 Januari 2025.' },
+          groups: [{ title: 'Biaya resmi', rows: [
+            L('BPKB ganti kepemilikan', fmt(b.bpkb)),
+            L('STNK atas nama pemilik baru', fmt(b.stnk)),
+            b.tnkb ? L('Pelat nomor (TNKB) baru', fmt(b.tnkb)) : null,
+            b.mutasi ? L('Surat mutasi ke luar daerah', fmt(b.mutasi), '', 'dibayar di Samsat asal') : null,
+            L('Total', fmt(b.total), 'total big'),
+          ] }],
+          notes: [
+            'Tarif PNBP menurut Lampiran PP 76/2020. BBNKB sekarang hanya untuk penyerahan pertama (kendaraan baru), sesuai UU 1/2022 (HKPD).',
+            'Pajak tahunan yang jatuh tempo dan tunggakannya harus lunas lebih dulu. Hitung dengan pilihan "Dari tagihan terakhir".',
+            'Siapkan KTP pemilik baru, BPKB, STNK, kuitansi jual beli, dan cek fisik kendaraan di Samsat.',
+          ],
+          copy: copyText([`Balik nama ${JENIS[v.jenis]} bekas`, `BPKB ${fmt(b.bpkb)} + STNK ${fmt(b.stnk)}${b.tnkb ? ` + TNKB ${fmt(b.tnkb)}` : ''}${b.mutasi ? ` + mutasi ${fmt(b.mutasi)}` : ''}`, `Total PNBP: ${fmt(b.total)}`]),
+        };
+      }
+
+      const r = HK.pkb({ prov: v.prov, jenis: v.jenis, cc, mode: v.mode, pkbPokok: v.pkbPokok, opsen: v.opsen, njkb: v.njkb, ke: v.ke, tarifSendiri: v.tarifSendiri, keringanan: v.keringanan, jatuhTempo: v.jatuhTempo, tglBayar: v.tglBayar || hariIni, limaTahun: v.limaTahun });
+      const alerts = [];
+      if (r.mode === 'njkb' && r.tanpaTarif) alerts.push({ html: `<b>Tarif PKB ${esc(v.prov)} belum kami verifikasi.</b> Isi kolom "Tarif sendiri" sesuai Perda atau tagihan Anda, atau pakai pilihan "Dari tagihan terakhir".` });
+      if (r.mode === 'njkb' && P.efektif && !(v.keringanan > 0) && !(v.tarifSendiri > 0)) alerts.push({ info: true, html: `<b>${esc(v.prov)}:</b> ${esc(P.ket)}. Isi keringanan ${Math.round((1 - P.efektif / P.t[0]) * 100)}% bila insentif itu masih berlaku.` });
+      else if (r.mode === 'njkb' && P.ket) alerts.push({ info: true, html: `<b>${esc(v.prov)}:</b> ${esc(P.ket)}.` });
+      if (r.tahun > 1) alerts.push({ html: `<b>Menunggak ${r.tahun} tahun pajak.</b> Pajak setiap tahun yang lewat jatuh tempo ikut ditagih, masing-masing dengan dendanya.` });
+      if (r.bulanTelat > 24) alerts.push({ info: true, html: 'Bunga dibatasi paling lama 24 bulan untuk setiap tahun pajak. Bila STNK sudah habis masa berlakunya 2 tahun dan tidak diregistrasi ulang, registrasi kendaraan dapat dihapus (UU 22/2009 Pasal 74).' });
+      const nTelat = r.tahunan.filter((t) => t.bulan > 0);
+      const tarifTeks = r.mode === 'njkb' && r.tarif ? `${p3(r.tarif)}${v.tarifSendiri > 0 ? ' (tarif sendiri)' : r.perda && r.perda.progresif ? ` (kendaraan ke-${r.perda.idx + 1})` : ''}` : '';
+      const progNote = r.mode !== 'njkb' || !r.perda ? '' : !(P.t && P.t.length > 1) ? `${v.prov} tidak memakai tarif progresif untuk kendaraan pribadi.` : P.progMotorMin && v.jenis === 'motor' && cc < P.progMotorMin ? `Di ${v.prov}, tarif progresif hanya untuk mobil dan motor ${P.progMotorMin} cc ke atas.` : P.motorFlat && v.jenis === 'motor' && cc <= P.motorFlat ? `Di ${v.prov}, motor sampai ${P.motorFlat} cc tidak kena tarif progresif.` : P.roda ? 'Urutan kepemilikan dihitung per kategori roda: motor dan mobil masing-masing mulai dari kendaraan pertama.' : 'Urutan kepemilikan dihitung dari kendaraan atas nama, NIK, dan/atau alamat yang sama.';
+      const groups = [];
+      groups.push({ title: r.mode === 'njkb' ? 'Pajak setahun' : 'Pajak setahun (dari tagihan Anda)', rows: [
+        r.mode === 'njkb' ? L(`NJKB × bobot ${String(r.bobot).replace('.', ',')}`, fmt(r.dpp), '', `${JENIS[r.jenis]}; bobot sesuai jenis kendaraan`) : null,
+        r.mode === 'njkb' && r.keringananRp ? L(`Keringanan ${pc(v.keringanan)}`, fmt(-r.keringananRp), 'minus') : null,
+        L(r.mode === 'njkb' ? `PKB pokok ${tarifTeks}` : 'PKB pokok', fmt(r.pokok)),
+        L('Opsen PKB 66% (untuk kabupaten/kota)', r.adaOpsen ? fmt(r.opsen) : 'Rp0', '', opsenNote),
+        L('SWDKLLJ Jasa Raharja', fmt(r.sw), '', r.jenis === 'motor' ? (cc > 250 ? 'motor di atas 250 cc' : 'motor 50–250 cc') : ''),
+        L('Biaya kartu SWDKLLJ', fmt(r.kartu)),
+      ] });
+      if (r.tahun > 1) groups.push({ title: 'Tunggakan', rows: [L(`Pajak ${r.tahun - 1} tahun sebelumnya`, fmt((r.tahun - 1) * (r.pokok + r.opsen + r.sw)), '', 'PKB + opsen + SWDKLLJ per tahun, dianggap sama dengan tahun ini')] });
+      if (r.denda > 0) groups.push({ title: 'Denda keterlambatan', rows: nTelat.map((t) => L(`Jatuh tempo ${tp(t.jatuhTempo)}: telat ${t.bulan} bulan`, fmt(t.bungaPkb + t.bungaOpsen + t.dendaSw), '', `bunga ${t.bulanKena}% PKB ${fmt(t.bungaPkb)}${r.adaOpsen ? ` + opsen ${fmt(t.bungaOpsen)}` : ''} + denda SWDKLLJ ${fmt(t.dendaSw)}`)) });
+      if (v.limaTahun) groups.push({ title: 'Ganti STNK & pelat (5 tahunan)', rows: [L('Penerbitan STNK', fmt(r.stnk)), L('Pelat nomor (TNKB)', fmt(r.tnkb))] });
+      groups.push({ title: '', rows: [L('Total dibayar', fmt(r.total), 'total big')] });
+      let table = null;
+      if (r.mode === 'njkb' && P.t && P.t.length > 1 && !P.motorKecil && !P.besar) {
+        table = { title: `Tarif progresif ${esc(v.prov)}`, cols: ['Kendaraan ke-', 'Tarif', 'PKB + opsen'], rows: P.t.map((t, i) => {
+          const x = HK.pkb({ prov: v.prov, jenis: v.jenis, cc, mode: 'njkb', njkb: v.njkb, ke: i + 1, keringanan: v.keringanan });
+          return { hl: r.perda && i === r.perda.idx, cells: [i === P.t.length - 1 ? `${i + 1} dst.` : String(i + 1), p3(x.tarif), fmt(x.pokok + x.opsen)] };
+        }) };
+      }
+      const headS = `PKB ${fmt(r.pokok)}${r.adaOpsen ? ` + opsen ${fmt(r.opsen)}` : ''} + SWDKLLJ ${fmt(r.sw + r.kartu)}${r.denda ? ` + denda <b>${fmt(r.denda)}</b>` : ''}${r.stnk ? ` + STNK & pelat ${fmt(r.stnk + r.tnkb)}` : ''}${r.tahun > 1 ? ` · ${r.tahun} tahun pajak` : ''}`;
+      return {
+        head: { k: r.denda ? `Total bayar, termasuk denda ${r.bulanTelat} bulan` : v.limaTahun ? 'Total bayar pajak 5 tahunan' : 'Total bayar pajak tahunan', v: fmt(r.total), s: headS },
+        alerts,
+        groups,
+        table,
+        notes: [
+          r.mode === 'tagihan' ? `Diisi dari tagihan tahun lalu. Pajak tahun ini biasanya sedikit lebih rendah karena NJKB diperbarui tiap tahun.${r.adaOpsen && !(v.opsen > 0) ? ' Opsen dihitung 66% dari PKB pokok.' : ''}` : `Tarif menurut ${esc(P.dasar || 'Perda provinsi')}. Banyak provinsi memberi keringanan lewat Pergub, jadi tagihan bisa lebih rendah.`,
+          progNote,
+          `Bunga keterlambatan 1% per bulan, paling lama 24 bulan (PP 35/2023). Denda SWDKLLJ 25–100% sesuai lama telat, paling banyak ${fmt(R.swdkllj.dendaMaks)}.`,
+          'Program pemutihan atau diskon denda diadakan sebagian provinsi pada waktu tertentu. Cek Bapenda atau Samsat daerah Anda.',
+        ].filter(Boolean),
+        copy: copyText([
+          `Pajak ${JENIS[r.jenis]} — ${v.prov}`,
+          `PKB pokok: ${fmt(r.pokok)}${r.adaOpsen ? ` · opsen: ${fmt(r.opsen)}` : ''} · SWDKLLJ: ${fmt(r.sw + r.kartu)}`,
+          r.denda ? `Denda: ${fmt(r.denda)} (${r.bulanTelat} bulan)` : '',
+          r.stnk ? `STNK + TNKB: ${fmt(r.stnk + r.tnkb)}` : '',
+          `Total: ${fmt(r.total)}`,
+        ]),
+      };
+    },
+
+    biayaRumah(v) {
+      const r = HK.biayaRumah({ harga: v.harga, jenis: v.jenis, subsidi: v.subsidi, bebasBphtb: v.bebasBphtb, njop: v.njop, npoptkp: v.npoptkp, pertama: v.pertama, tarifBphtb: v.tarifBphtb, diskonBphtb: v.diskonBphtb, ppnDtp: v.ppnDtp, ppat: v.ppat, nilaiTanah: v.nilaiTanah, kpr: v.kpr, dpPersen: v.dpPersen, provisi: v.provisi, admin: v.admin, appraisal: v.appraisal, asuransi: v.asuransi, notarisKpr: v.notarisKpr });
+      const H = HK.RULES.rumah;
+      const k = r.kpr;
+      const alerts = [];
+      if (r.baru && !r.subsidi && r.harga > H.dtpMaksHarga) alerts.push({ html: `<b>Tidak dapat PPN DTP.</b> Insentif hanya untuk rumah dengan harga paling banyak ${fmt(H.dtpMaksHarga)}.` });
+      if (r.dtpBerlaku) alerts.push({ info: true, html: `<b>PPN ditanggung pemerintah ${fmt(r.ppnDtp)}.</b> Untuk serah terima rumah baru sampai 31 Desember 2027, PPN atas bagian harga sampai ${fmt(H.dtpBagian)} ditanggung pemerintah (perpanjangan 2027 diumumkan pemerintah; aturan 2026: PMK 90/2025).` });
+      if (r.subsidi) alerts.push({ info: true, html: `Rumah subsidi untuk MBR dibebaskan PPN. ${r.bebasBphtb ? 'BPHTB dihitung nol karena pemda Anda sudah membebaskannya.' : 'BPHTB tetap dihitung; baru sebagian pemda yang membebaskan BPHTB rumah MBR.'}` });
+      if (r.npop > r.harga) alerts.push({ info: true, html: `BPHTB dihitung dari NJOP ${fmt(r.npop)} karena lebih tinggi dari harga transaksi.` });
+      const groups = [
+        { title: 'Pajak pembeli', rows: [
+          L(r.npop > r.harga ? 'Dasar BPHTB (NJOP)' : 'Dasar BPHTB (harga transaksi)', fmt(r.npop)),
+          L('NPOPTKP', fmt(-r.npoptkp), 'minus', v.pertama === false ? 'tidak dapat: bukan perolehan pertama di daerah ini' : 'Perda kabupaten/kota'),
+          L(`BPHTB ${pc(r.tarifBphtb)}`, fmt(r.bphtbPokok)),
+          r.diskonBphtb ? L(r.bebasBphtb ? 'Pembebasan BPHTB rumah MBR' : `Keringanan BPHTB ${pc(v.diskonBphtb)}`, fmt(-r.diskonBphtb), 'minus') : null,
+          L('BPHTB dibayar', fmt(r.bphtb), 'total'),
+          r.baru ? (r.subsidi ? L('PPN', 'Rp0', '', 'dibebaskan untuk rumah subsidi') : L('PPN 11% (12% × DPP 11/12)', fmt(r.ppn))) : null,
+          r.ppnDtp ? L('PPN ditanggung pemerintah', fmt(-r.ppnDtp), 'minus') : null,
+          r.baru && !r.subsidi ? L('PPN dibayar', fmt(r.ppnBayar), 'total') : null,
+        ] },
+        { title: 'Akta jual beli dan balik nama sertifikat', rows: [
+          L(`Honor PPAT (${pc(r.ppatPersen)} dari harga)`, fmt(r.ppat), '', 'paling banyak 1%; pembagian pembeli–penjual sesuai kesepakatan'),
+          L('PNBP balik nama di BPN', fmt(r.bpnBalikNama), '', r.nilaiTanahDiisi ? '1‰ × nilai tanah + Rp50.000' : '1‰ × harga rumah + Rp50.000 (batas atas; isi nilai tanah agar lebih tepat)'),
+          L('Pengecekan sertifikat', fmt(r.bpnCek)),
+        ] },
+      ];
+      if (k) groups.push({ title: 'Biaya KPR', rows: [
+        L('Plafon kredit', fmt(k.plafon), '', `uang muka ${fmt(k.dp)}`),
+        L(`Provisi ${pc(v.provisi)}`, fmt(k.provisi)),
+        k.admin ? L('Administrasi bank', fmt(k.admin)) : null,
+        k.appraisal ? L('Appraisal (penilaian rumah)', fmt(k.appraisal)) : null,
+        k.asuransi ? L('Asuransi jiwa & kebakaran', fmt(k.asuransi)) : null,
+        k.notaris ? L('Notaris KPR (perjanjian kredit, SKMHT/APHT)', fmt(k.notaris)) : null,
+        L('PNBP pendaftaran hak tanggungan', fmt(k.ht), '', 'PP 128/2015, menurut nilai hak tanggungan (di sini sama dengan plafon)'),
+      ] });
+      groups.push({ title: 'Ringkasan', rows: [
+        L('Total biaya pembeli', fmt(r.pembeli), 'total big', `${pc(Math.round(r.persenBiaya * 10) / 10)} dari harga rumah`),
+        L(k ? 'Disiapkan di awal (uang muka + biaya)' : 'Disiapkan (harga + biaya)', fmt(r.uangAwal), 'total'),
+      ] });
+      if (!r.baru) groups.push({ title: 'Kewajiban penjual', rows: [L('PPh final 2,5% dari harga', fmt(r.pphPenjual), '', 'PP 34/2016; dibayar penjual sebelum akta ditandatangani')] });
+      return {
+        head: { k: 'Biaya di luar harga rumah', v: fmt(r.pembeli), s: `${pc(Math.round(r.persenBiaya * 10) / 10)} dari harga · siapkan <b>${fmt(r.uangAwal)}</b> di awal${k ? ` (termasuk uang muka ${fmt(k.dp)})` : ''}` },
+        alerts,
+        groups,
+        notes: [
+          'BPHTB dibayar pembeli dan harus lunas sebelum akta ditandatangani. Tarif dan NPOPTKP mengikuti Perda kabupaten/kota (tarif paling tinggi 5%; NPOPTKP paling sedikit Rp80 juta, hanya untuk perolehan pertama di daerah itu).',
+          k ? 'Biaya bank dan notaris KPR berbeda-beda; isi sesuai surat penawaran kredit agar totalnya lengkap.' : '',
+          'Rumah mewah berharga Rp30 miliar ke atas juga dikenai PPnBM; tidak dihitung di sini.',
+        ].filter(Boolean),
+        copy: copyText([
+          `Biaya beli rumah ${r.baru ? 'baru' : 'bekas'} ${fmt(r.harga)}`,
+          `BPHTB: ${fmt(r.bphtb)}${r.baru ? ` · PPN dibayar: ${fmt(r.ppnBayar)}` : ''}`,
+          `PPAT: ${fmt(r.ppat)} · BPN: ${fmt(r.bpnBalikNama + r.bpnCek)}`,
+          k ? `Biaya KPR: ${fmt(k.total)}` : '',
+          `Total biaya pembeli: ${fmt(r.pembeli)}`,
+          `Disiapkan di awal: ${fmt(r.uangAwal)}`,
         ]),
       };
     },

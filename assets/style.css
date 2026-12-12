@@ -82,6 +82,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .form .sub{color:var(--muted);font-size:14px;margin:0 0 16px}
 .fields{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:16px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.row>.field{align-content:start}
 .field{display:grid;gap:6px;min-width:0}
 .field>label,.field>.lbl{font-weight:600;font-size:14.5px}
 .hint{font-size:13px;color:var(--muted);line-height:1.45}
