@@ -17,8 +17,10 @@ Kalkulator gaji, pajak, dan THR gratis berbahasa Indonesia: https://rahmat24434.
 - [Zakat](https://rahmat24434.github.io/hitungku/kalkulator-zakat.html) — Zakat penghasilan, harta, dan fitrah sesuai nisab BAZNAS.
 - [UMK 2027](https://rahmat24434.github.io/hitungku/umk-2027.html) — UMK 2027 kabupaten/kota dan gaji bersihnya.
 - [Jadwal imsakiyah 2027](https://rahmat24434.github.io/hitungku/jadwal-imsakiyah-2027.html) — Imsak dan buka puasa 514 kabupaten/kota, kriteria Kemenag.
+- [Jadwal sholat](https://rahmat24434.github.io/hitungku/jadwal-sholat.html) — Waktu sholat 514 kabupaten/kota, hitung mundur azan, arah kiblat.
 - [Panduan SPT Coretax](https://rahmat24434.github.io/hitungku/panduan-lapor-spt-coretax.html) — Langkah lapor SPT Tahunan karyawan di Coretax, batas 31 Maret 2027.
 - [Kalender 2027](https://rahmat24434.github.io/hitungku/kalender-2027.html) — Libur nasional, cuti bersama, dan long weekend 2027 lengkap.
+- [Jam sholat digital masjid](https://rahmat24434.github.io/hitungku/jam-sholat-digital-masjid.html) — Layar jadwal sholat dan hitung mundur iqamah untuk TV masjid, gratis.
 
 Semua hitungan berjalan di browser; tidak ada data yang dikirim ke server.
 

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Layar Jam Sholat Masjid — Hitungku</title>
+<meta name="description" content="Layar jam sholat digital untuk TV masjid: jadwal hari ini, hitung mundur azan dan iqamah, teks berjalan.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://rahmat24434.github.io/hitungku/jam-sholat-digital-masjid.html">
+<meta name="theme-color" content="#06130e">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="preload" href="assets/spline-sans-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/layar.css?v=5731abfe">
+</head>
+<body class="layar">
+<main class="lyr">
+<header class="lyr-top"><div class="lyr-masjid"><div class="nm" data-nama>Masjid</div><div class="lok" data-lokasi></div></div><div class="lyr-tgl"><div data-masehi></div><div data-hijriah></div></div></header>
+<section class="lyr-jam" aria-live="off"><div class="jam" data-jam title="Klik dua kali untuk layar penuh">--:--</div><div class="info" data-info>Memuat jadwal…</div></section>
+<section class="lyr-waktu" data-waktu aria-label="Jadwal sholat hari ini"></section>
+<footer class="lyr-bawah"><div class="marquee"><span data-teks></span></div><div class="kredit" data-kredit>Jadwal: Hitungku · kriteria Kemenag<br>rahmat24434.github.io/hitungku</div></footer>
+</main>
+<div class="lyr-ov" data-overlay hidden><div class="judul" data-ov-judul></div><div class="hitung" data-ov-hitung></div><div class="sub" data-ov-sub></div></div>
+<button type="button" class="lyr-gear" data-buka aria-label="Pengaturan layar" title="Pengaturan (Enter)">⚙</button>
+<dialog class="lyr-atur" data-atur aria-labelledby="atur-judul">
+<form data-form-atur>
+<h2 id="atur-judul">Atur layar jam sholat</h2>
+<div class="grid">
+<label>Nama masjid/musala<input name="nama" maxlength="60" placeholder="Masjid Al-Ikhlas" autocomplete="off"></label>
+<label>Keterangan lokasi (opsional)<input name="alamat" maxlength="80" placeholder="Jl. Tanjung Raya, Tanjung" autocomplete="off"></label>
+<label>Provinsi<select name="prov"></select></label>
+<label>Kabupaten/kota<select name="kota"></select></label>
+</div>
+<fieldset><legend>Hitung mundur iqamah (menit)</legend><div class="grid5"><label>Subuh<input name="iq_subuh" type="number" min="0" max="60" inputmode="numeric"></label><label>Zuhur<input name="iq_zuhur" type="number" min="0" max="60" inputmode="numeric"></label><label>Asar<input name="iq_asar" type="number" min="0" max="60" inputmode="numeric"></label><label>Magrib<input name="iq_magrib" type="number" min="0" max="60" inputmode="numeric"></label><label>Isya<input name="iq_isya" type="number" min="0" max="60" inputmode="numeric"></label></div></fieldset>
+<div class="grid">
+<label>Layar "sholat berlangsung" (menit)<input name="sholat" type="number" min="0" max="60" inputmode="numeric"></label>
+<label>Layar Jumat sejak azan (menit)<input name="jumat" type="number" min="0" max="120" inputmode="numeric"></label>
+<label>Koreksi jam (detik)<input name="koreksiDetik" type="number" min="-3600" max="3600" step="1" inputmode="numeric"></label>
+<label>Koreksi tanggal Hijriah (hari)<select name="koreksiHijriah"><option value="-2">−2</option><option value="-1">−1</option><option value="0">0</option><option value="1">+1</option><option value="2">+2</option></select></label>
+<label>Tema<select name="tema"><option value="gelap">Gelap</option><option value="terang">Terang</option></select></label>
+</div>
+<label class="full">Teks berjalan (pengumuman)<textarea name="teks" rows="3" maxlength="600"></textarea></label>
+<label class="cek"><input type="checkbox" name="bip"> Bunyi bip 10 detik sebelum iqamah</label>
+<label class="cek"><input type="checkbox" name="kredit"> Tampilkan sumber jadwal di pojok layar</label>
+<div class="aksi"><button type="submit" class="utama">Simpan &amp; tampilkan</button><button type="button" data-layar-penuh>Layar penuh</button><a href="jam-sholat-digital-masjid.html">Panduan</a><a href="./">Hitungku</a></div>
+<p class="catatan">Jadwal dihitung dengan kriteria Kemenag untuk ibu kota kabupaten/kota. Pengaturan disimpan di perangkat ini saja. Buka lagi pengaturan dengan tombol ⚙ atau Enter/OK pada remote. Gratis untuk masjid dan musala; dukung lewat <a href="https://saweria.co/raditsalju" target="_blank" rel="noopener">Saweria</a>.</p>
+</form>
+</dialog>
+<noscript><p style="padding:20px">Aktifkan JavaScript untuk menampilkan jam sholat.</p></noscript>
+<script src="assets/calc.js?v=5731abfe"></script>
+<script src="assets/kota.js?v=5731abfe"></script>
+<script src="assets/layar.js?v=5731abfe"></script>
+<script src="assets/app.js?v=5731abfe" defer></script>
+</body>
+</html>
