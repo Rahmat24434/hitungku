@@ -59,6 +59,53 @@
       { id: 'imlek', nama: 'Tahun Baru Imlek', tanggal: '2027-02-06' },
       { id: 'natal', nama: 'Natal', tanggal: '2027-12-25' },
     ],
+    // Libur nasional & cuti bersama — SKB 3 Menteri No. 1205, 3, dan 2 Tahun 2026 (2027) dan SKB 2026 (Desember 2026).
+    liburCakupan: ['2026-12-01', '2027-12-31'],
+    libur: [
+      { t: '2026-12-24', jenis: 'cuti', nama: 'Cuti bersama Natal' },
+      { t: '2026-12-25', jenis: 'libur', nama: 'Kelahiran Yesus Kristus (Natal)' },
+      { t: '2027-01-01', jenis: 'libur', nama: 'Tahun Baru 2027 Masehi' },
+      { t: '2027-01-05', jenis: 'libur', nama: 'Isra Mikraj Nabi Muhammad SAW' },
+      { t: '2027-02-05', jenis: 'cuti', nama: 'Cuti bersama Tahun Baru Imlek' },
+      { t: '2027-02-06', jenis: 'libur', nama: 'Tahun Baru Imlek 2578 Kongzili' },
+      { t: '2027-03-08', jenis: 'libur', nama: 'Hari Suci Nyepi Tahun Baru Saka 1949' },
+      { t: '2027-03-09', jenis: 'cuti', nama: 'Cuti bersama Idulfitri' },
+      { t: '2027-03-10', jenis: 'libur', nama: 'Idulfitri 1448 Hijriah' },
+      { t: '2027-03-11', jenis: 'libur', nama: 'Idulfitri 1448 Hijriah' },
+      { t: '2027-03-12', jenis: 'cuti', nama: 'Cuti bersama Idulfitri' },
+      { t: '2027-03-15', jenis: 'cuti', nama: 'Cuti bersama Idulfitri' },
+      { t: '2027-03-25', jenis: 'cuti', nama: 'Cuti bersama Wafat Yesus Kristus' },
+      { t: '2027-03-26', jenis: 'libur', nama: 'Wafat Yesus Kristus' },
+      { t: '2027-03-28', jenis: 'libur', nama: 'Kebangkitan Yesus Kristus (Paskah)' },
+      { t: '2027-05-01', jenis: 'libur', nama: 'Hari Buruh Internasional' },
+      { t: '2027-05-06', jenis: 'libur', nama: 'Kenaikan Yesus Kristus' },
+      { t: '2027-05-17', jenis: 'libur', nama: 'Iduladha 1448 Hijriah' },
+      { t: '2027-05-18', jenis: 'cuti', nama: 'Cuti bersama Iduladha' },
+      { t: '2027-05-19', jenis: 'cuti', nama: 'Cuti bersama Waisak' },
+      { t: '2027-05-20', jenis: 'libur', nama: 'Hari Raya Waisak 2571 BE' },
+      { t: '2027-06-01', jenis: 'libur', nama: 'Hari Lahir Pancasila' },
+      { t: '2027-06-06', jenis: 'libur', nama: '1 Muharam Tahun Baru Islam 1449 Hijriah' },
+      { t: '2027-08-15', jenis: 'libur', nama: 'Maulid Nabi Muhammad SAW' },
+      { t: '2027-08-17', jenis: 'libur', nama: 'Proklamasi Kemerdekaan RI' },
+      { t: '2027-12-24', jenis: 'cuti', nama: 'Cuti bersama Natal' },
+      { t: '2027-12-25', jenis: 'libur', nama: 'Kelahiran Yesus Kristus (Natal)' },
+      { t: '2027-12-26', jenis: 'libur', nama: 'Isra Mikraj Nabi Muhammad SAW' },
+    ],
+    // UMP 2027 (berlaku 1 Januari 2027) dan UMP 2026 — dari daftar Kemnaker yang dikutip Katadata/Bisnis/Metro TV (Nov–Des 2026).
+    ump: [
+      ['Aceh', 4197134, 3932552], ['Sumatera Utara', 3410000, 3228949], ['Sumatera Barat', 3383258, 3182955], ['Riau', 4031142.72, 3780495],
+      ['Jambi', 3711516, 3471497], ['Sumatera Selatan', 4210059, 3942963], ['Bengkulu', 3059085.47, 2827250], ['Lampung', 3285152.48, 3047734],
+      ['Kepulauan Bangka Belitung', 4299000, 4035000], ['Kepulauan Riau', 4229356, 3879520], ['DKI Jakarta', 6136941, 5729876], ['Banten', 3372828.70, 3100881],
+      ['Jawa Barat', 3000000, 2317601], ['Jawa Tengah', 2655454, 2327386], ['DI Yogyakarta', 2725000, 2417495], ['Jawa Timur', 2730000, 2446881],
+      ['Bali', 4559287, 3207459], ['Nusa Tenggara Barat', 2921059, 2673861], ['Nusa Tenggara Timur', 2602441, 2455898], ['Kalimantan Barat', 3316862, 3054552],
+      ['Kalimantan Tengah', 3949697, 3686138], ['Kalimantan Selatan', 4055221.25, 3725000], ['Kalimantan Timur', 4046360, 3762431], ['Kalimantan Utara', 4027901, 3775243],
+      ['Sulawesi Utara', 4323465, 4002630], ['Sulawesi Tengah', 3452372, 3179565], ['Sulawesi Selatan', 4233913.25, 3921088], ['Sulawesi Tenggara', 3568198.74, 3306496],
+      ['Gorontalo', 3748000, 3405144], ['Sulawesi Barat', 3502290.36, 3315934], ['Maluku', 3584844, 3334490], ['Maluku Utara', 3650650, 3510240],
+      ['Papua', 4661424, 4436283], ['Papua Barat', 4118000, 3841000], ['Papua Barat Daya', 4042500, 3766000], ['Papua Selatan', 4771600, 4508100],
+      ['Papua Tengah', 4285848, 4285848], ['Papua Pegunungan', 4285850, null],
+    ],
+    // Zakat — SK Ketua BAZNAS No. 15/2026 (nisab pendapatan & jasa) dan No. 14/2026 (zakat fitrah & fidyah, wilayah Jabodetabek).
+    zakat: { tarifBp: 250, nisabTahun: 91681728, nisabBulan: 7640144, fitrahPerJiwa: 50000, fitrahBerasKg: 2.5, fitrahBerasLiter: 3.5, fidyahPerHari: 65000 },
   };
 
   // ---------- util ----------
@@ -486,11 +533,164 @@
     };
   }
 
+  // ---------- kalender & hari kerja ----------
+  const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const DAY = 86400000;
+  const LIBUR = {};
+  for (const l of RULES.libur) LIBUR[l.t] = l;
+  const msDari = (iso) => { const t = parseTanggal(iso); return t ? Date.UTC(t.y, t.m - 1, t.d) : null; };
+  const isoDari = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const dalamCakupan = (iso) => iso >= RULES.liburCakupan[0] && iso <= RULES.liburCakupan[1];
+
+  /** Status satu tanggal. o.sistem: 5 (Sabtu–Minggu libur) atau 6 (Minggu saja); o.cutiBersama: cuti bersama ikut libur. */
+  function infoTanggal(iso, o = {}) {
+    const dow = new Date(msDari(iso)).getUTCDay();
+    const akhirPekan = dow === 0 || (Number(o.sistem) !== 6 && dow === 6);
+    const l = LIBUR[iso] || null;
+    const libur = !!l && (l.jenis === 'libur' || o.cutiBersama !== false);
+    return { iso, hari: HARI[dow], dow, akhirPekan, libur: l, diliburkan: libur, kerja: !akhirPekan && !libur };
+  }
+
+  /** Jumlah hari kerja antara dua tanggal (kedua ujung ikut dihitung). */
+  function hariKerja(o) {
+    let a = msDari(o.mulai), b = msDari(o.akhir);
+    if (a === null || b === null) return null;
+    const tukar = b < a;
+    if (tukar) [a, b] = [b, a];
+    const r = { kalender: 0, kerja: 0, akhirPekan: 0, liburHariKerja: [], cutiHariKerja: [], cutiTetapKerja: [], liburAkhirPekan: [], diLuarCakupan: false };
+    for (let t = a; t <= b; t += DAY) {
+      const iso = isoDari(t);
+      const i = infoTanggal(iso, o);
+      r.kalender++;
+      if (!dalamCakupan(iso)) r.diLuarCakupan = true;
+      if (i.akhirPekan) { r.akhirPekan++; if (i.libur) r.liburAkhirPekan.push(i.libur); }
+      else if (i.diliburkan) (i.libur.jenis === 'cuti' ? r.cutiHariKerja : r.liburHariKerja).push(i.libur);
+      else { r.kerja++; if (i.libur) r.cutiTetapKerja.push(i.libur); }
+    }
+    r.mulai = isoDari(a); r.akhir = isoDari(b); r.tukar = tukar;
+    return r;
+  }
+
+  /** Tanggal setelah N hari kerja. Hitungan dimulai hari kerja berikutnya, kecuali o.termasukMulai. */
+  function tambahHariKerja(o) {
+    let t = msDari(o.mulai);
+    const target = Math.max(0, Math.floor(n(o.hari)));
+    if (t === null) return null;
+    const dilewati = [];
+    let hitung = 0, diLuarCakupan = false, kalender = 0;
+    if (o.termasukMulai) {
+      const i0 = infoTanggal(isoDari(t), o);
+      if (i0.kerja) hitung = 1;
+    }
+    while (hitung < target && kalender < 4000) {
+      t += DAY; kalender++;
+      const iso = isoDari(t);
+      if (!dalamCakupan(iso)) diLuarCakupan = true;
+      const i = infoTanggal(iso, o);
+      if (i.kerja) hitung++;
+      else if (i.diliburkan && !i.akhirPekan) dilewati.push(i.libur);
+    }
+    const hasil = isoDari(t);
+    return { hasil, hari: HARI[new Date(t).getUTCDay()], kalender: Math.round((t - msDari(o.mulai)) / DAY), dilewati, diLuarCakupan, target };
+  }
+
+  /** Rangkaian libur ≥ 3 hari dan saran cuti jembatan dalam satu tahun (sistem 5 hari kerja, cuti bersama libur). */
+  function liburPanjang(tahun, o = { sistem: 5, cutiBersama: true }) {
+    const hari = [];
+    for (let t = Date.UTC(tahun, 0, 1); t <= Date.UTC(tahun, 11, 31); t += DAY) {
+      const i = infoTanggal(isoDari(t), o);
+      hari.push({ iso: i.iso, off: !i.kerja, libur: i.diliburkan ? i.libur : null });
+    }
+    const runs = [];
+    let k = 0;
+    while (k < hari.length) {
+      let j = k;
+      while (j < hari.length && hari[j].off === hari[k].off) j++;
+      runs.push({ off: hari[k].off, dari: k, sampai: j - 1, len: j - k, libur: hari.slice(k, j).filter((h) => h.libur).map((h) => h.libur) });
+      k = j;
+    }
+    const blok = runs.filter((r) => r.off && r.len >= 3 && r.libur.length).map((r) => ({ dari: hari[r.dari].iso, sampai: hari[r.sampai].iso, hari: r.len, libur: r.libur }));
+    const jembatan = [];
+    for (let x = 1; x < runs.length - 1; x++) {
+      const g = runs[x];
+      if (g.off || g.len > 2) continue;
+      const kiri = runs[x - 1], kanan = runs[x + 1];
+      const adaLibur = kiri.libur.length || kanan.libur.length;
+      const total = kiri.len + g.len + kanan.len;
+      if (!adaLibur || total < 4) continue;
+      jembatan.push({ cuti: hari.slice(g.dari, g.sampai + 1).map((h) => h.iso), dari: hari[kiri.dari].iso, sampai: hari[kanan.sampai].iso, total, libur: kiri.libur.concat(kanan.libur) });
+    }
+    return { blok, jembatan };
+  }
+
+  // ---------- UMP ----------
+  function umpDaftar() {
+    return RULES.ump.map(([prov, u27, u26]) => ({ prov, u27, u26, naik: u26 ? u27 - u26 : null, persen: u26 ? ((u27 - u26) / u26) * 100 : null }));
+  }
+
+  // ---------- zakat ----------
+  function zakatPenghasilan(o) {
+    const Z = RULES.zakat;
+    const tahun = o.periode === 'tahun';
+    const penghasilan = rp(o.penghasilan) + rp(o.lain);
+    const nisab = tahun ? Z.nisabTahun : Z.nisabBulan;
+    const wajib = penghasilan >= nisab && penghasilan > 0;
+    return { periode: tahun ? 'tahun' : 'bulan', penghasilan, nisab, wajib, zakat: wajib ? Math.round((penghasilan * Z.tarifBp) / 10000) : 0, kurang: Math.max(0, nisab - penghasilan) };
+  }
+  function zakatMal(o) {
+    const harta = rp(o.tabungan) + rp(o.emas) + rp(o.investasi) + rp(o.lainnya);
+    const utang = rp(o.utang);
+    const bersih = Math.max(0, harta - utang);
+    const nisab = rp(o.nisab) || RULES.zakat.nisabTahun;
+    const cukupNisab = bersih >= nisab && bersih > 0;
+    const wajib = cukupNisab && o.haul !== false;
+    return { harta, utang, bersih, nisab, cukupNisab, haul: o.haul !== false, wajib, zakat: wajib ? Math.round((bersih * RULES.zakat.tarifBp) / 10000) : 0 };
+  }
+  function zakatFitrah(o) {
+    const Z = RULES.zakat;
+    const jiwa = Math.max(0, Math.floor(n(o.jiwa)));
+    const perJiwa = rp(o.perJiwa) || Z.fitrahPerJiwa;
+    return { jiwa, perJiwa, total: jiwa * perJiwa, berasKg: jiwa * Z.fitrahBerasKg, berasLiter: jiwa * Z.fitrahBerasLiter };
+  }
+
+  // ---------- terbilang ----------
+  const SATUAN = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+  function ratusan(x) {
+    if (x < 12) return SATUAN[x];
+    if (x < 20) return ratusan(x - 10) + ' belas';
+    if (x < 100) return ratusan(Math.floor(x / 10)) + ' puluh' + (x % 10 ? ' ' + ratusan(x % 10) : '');
+    if (x < 200) return 'seratus' + (x > 100 ? ' ' + ratusan(x - 100) : '');
+    return ratusan(Math.floor(x / 100)) + ' ratus' + (x % 100 ? ' ' + ratusan(x % 100) : '');
+  }
+  /** Angka bulat (0 s.d. 999 triliun) → kata dalam bahasa Indonesia. */
+  function terbilang(v) {
+    let x = Math.floor(Math.abs(typeof v === 'number' ? v : n(v)));
+    if (!Number.isFinite(x) || x > 999999999999999) return null;
+    if (x === 0) return 'nol';
+    const out = [];
+    for (const [u, nama] of [[1e12, 'triliun'], [1e9, 'miliar'], [1e6, 'juta'], [1e3, 'ribu']]) {
+      if (x >= u) {
+        const q = Math.floor(x / u);
+        x -= q * u;
+        out.push(u === 1e3 && q === 1 ? 'seribu' : ratusan(q) + ' ' + nama);
+      }
+    }
+    if (x > 0) out.push(ratusan(x));
+    return out.join(' ').replace(/\s+/g, ' ').trim();
+  }
+  function gayaHuruf(s, gaya) {
+    if (gaya === 'besar') return s.toUpperCase();
+    if (gaya === 'kecil') return s.toLowerCase();
+    if (gaya === 'kalimat') return s.charAt(0).toUpperCase() + s.slice(1);
+    return s.replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
+  }
+
   const api = {
-    RULES, STATUSES, ALASAN_PHK, n, rp, pct, floorK,
+    RULES, STATUSES, ALASAN_PHK, HARI, n, rp, pct, floorK,
     ptkpSetahun, terKategori, terTarif, pph21Ter, progresif, premiPemberiKerja, iuranPekerja, iuranPemberiKerjaLain,
     pph21Setahun, gajiBersih, thr, thrAsn, gajiPns, pensiunPns, pesangon, kompensasiPkwt, lembur, kpr,
     bulanPenuh, geserHari, parseTanggal,
+    infoTanggal, hariKerja, tambahHariKerja, liburPanjang, umpDaftar, zakatPenghasilan, zakatMal, zakatFitrah, terbilang, gayaHuruf,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HK = api;

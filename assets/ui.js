@@ -94,7 +94,7 @@
   const L = (label, value, kind, note) => ({ label, value, kind, note });
   function render(view) {
     let h = '';
-    h += `<div class="rhead"><div class="k">${view.head.k}</div><div class="v" data-headline>${view.head.v}</div>${view.head.s ? `<div class="s">${view.head.s}</div>` : ''}</div>`;
+    h += `<div class="rhead"><div class="k">${view.head.k}</div><div class="v${view.head.txt ? ' txt' : ''}" data-headline>${view.head.v}</div>${view.head.s ? `<div class="s">${view.head.s}</div>` : ''}</div>`;
     h += '<div class="rbody">';
     for (const a of view.alerts || []) h += `<div class="alert${a.info ? ' info' : ''}">${a.html}</div>`;
     for (const g of view.groups || []) {
@@ -444,6 +444,133 @@
           'Belum termasuk biaya provisi, administrasi, notaris, asuransi, dan pajak pembelian properti.',
         ],
         copy: copyText([`Simulasi kredit ${k.jenis}`, `Pokok pinjaman: ${fmt(k.pokok)} · tenor ${th(k.tenorBulan)}`, `Cicilan: ${fmt(k.cicilanAwal)}/bulan`, k.cicilanFloat ? `Setelah floating: ± ${fmt(k.cicilanFloat)}/bulan` : '', `Total bunga: ${fmt(k.totalBunga)}`]),
+      };
+    },
+
+    hariKerja(v) {
+      const o = { sistem: v.sistem, cutiBersama: v.cuti };
+      const luar = { html: '<b>Sebagian tanggal di luar data libur</b> (Desember 2026 – Desember 2027). Di luar rentang itu hanya akhir pekan yang dihitung.' };
+      const cutiNote = v.cuti ? 'Cuti bersama dihitung libur (berlaku untuk ASN; di swasta mengikuti kebijakan perusahaan).' : 'Cuti bersama dihitung hari kerja biasa.';
+      const sisNote = Number(v.sistem) === 6 ? 'Sistem 6 hari kerja: hanya Minggu yang libur.' : 'Sistem 5 hari kerja: Sabtu dan Minggu libur.';
+      const daftar = (arr) => arr.map((l) => L(tgl(l.t), l.jenis === 'cuti' ? 'cuti bersama' : 'libur nasional', '', esc(l.nama)));
+      if (v.mode === 'tenggat') {
+        const r = HK.tambahHariKerja({ ...o, mulai: v.mulai, hari: v.n, termasukMulai: v.termasuk });
+        if (!r) return { head: { k: 'Isi tanggal mulai', v: '—' } };
+        return {
+          head: { k: `${r.target} hari kerja ${v.termasuk ? 'terhitung sejak' : 'setelah'} ${tgl(v.mulai)}`, v: tgl(r.hasil), txt: true, s: `<b>${r.kalender}</b> hari kalender dari tanggal mulai` },
+          alerts: r.diLuarCakupan ? [luar] : [],
+          groups: [{ title: r.dilewati.length ? `Libur yang dilewati (${r.dilewati.length})` : 'Libur yang dilewati', rows: r.dilewati.length ? daftar(r.dilewati) : [L('Tidak ada libur di hari kerja', '—')] }],
+          notes: [v.termasuk ? 'Tanggal mulai ikut dihitung sebagai hari kerja pertama bila jatuh di hari kerja.' : 'Hitungan dimulai dari hari kerja setelah tanggal mulai.', sisNote, cutiNote],
+          copy: copyText([`${r.target} hari kerja ${v.termasuk ? 'terhitung sejak' : 'setelah'} ${tgl(v.mulai)}: ${tgl(r.hasil)}`, r.dilewati.length ? 'Melewati: ' + r.dilewati.map((l) => `${l.t} ${l.nama}`).join('; ') : '']),
+        };
+      }
+      const r = HK.hariKerja({ ...o, mulai: v.mulai, akhir: v.akhir });
+      if (!r) return { head: { k: 'Isi kedua tanggal', v: '—' } };
+      const semua = r.liburHariKerja.concat(r.cutiHariKerja).sort((a, b) => (a.t < b.t ? -1 : 1));
+      return {
+        head: { k: 'Jumlah hari kerja', v: `${r.kerja} hari`, s: `${tgl(r.mulai)} – ${tgl(r.akhir)}` },
+        alerts: r.diLuarCakupan ? [luar] : [],
+        groups: [
+          { title: 'Rincian', rows: [
+            L('Hari kalender', `${r.kalender} hari`, '', 'kedua tanggal ikut dihitung'),
+            L(Number(v.sistem) === 6 ? 'Hari Minggu' : 'Sabtu & Minggu', `−${r.akhirPekan}`, 'minus'),
+            r.liburHariKerja.length ? L('Libur nasional di hari kerja', `−${r.liburHariKerja.length}`, 'minus') : null,
+            r.cutiHariKerja.length ? L('Cuti bersama', `−${r.cutiHariKerja.length}`, 'minus') : null,
+            L('Hari kerja', `${r.kerja} hari`, 'total big plus'),
+          ] },
+          semua.length ? { title: 'Libur di hari kerja', rows: daftar(semua) } : null,
+          r.cutiTetapKerja.length ? { title: 'Cuti bersama yang tetap dihitung kerja', rows: daftar(r.cutiTetapKerja) } : null,
+        ].filter(Boolean),
+        notes: [sisNote, cutiNote],
+        copy: copyText([`Hari kerja ${r.mulai} s.d. ${r.akhir}: ${r.kerja} hari`, `Kalender ${r.kalender} hari, akhir pekan ${r.akhirPekan}, libur nasional ${r.liburHariKerja.length}, cuti bersama ${r.cutiHariKerja.length}`]),
+      };
+    },
+
+    ump(v) {
+      const d = HK.umpDaftar();
+      const x = d.find((r) => r.prov === v.prov) || d[0];
+      const urut = [...d].sort((a, b) => b.u27 - a.u27);
+      const rank = urut.indexOf(x) + 1;
+      const fu = (u) => (u % 1 ? 'Rp' + u.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : fmt(u));
+      const g = HK.gajiBersih({ status: v.status, gaji: Math.round(x.u27), tunjanganTetap: 0, ikutBpjsKes: v.bpjsKes, ikutBpjsTk: v.bpjsTk, ikutJp: v.bpjsTk, jkk: 'sangat-rendah' });
+      return {
+        head: { k: `UMP ${esc(x.prov)} 2027`, v: fu(x.u27), s: x.persen !== null ? (x.naik ? `Naik <b>${pc(Math.round(x.persen * 100) / 100)}</b> (${fmt(x.naik)}) dari ${fu(x.u26)} pada 2026` : `Sama dengan UMP 2026`) : 'UMP 2026 resmi tidak tersedia untuk perbandingan' },
+        groups: [
+          { title: 'Perkiraan gaji bersih bila digaji sebesar UMP', rows: [
+            L('Gaji sebulan (UMP)', fmt(g.diterimaKotor)),
+            g.iuran.kes ? L('BPJS Kesehatan 1%', fmt(-g.iuran.kes), 'minus') : null,
+            g.iuran.jht ? L('JHT 2%', fmt(-g.iuran.jht), 'minus') : null,
+            g.iuran.jp ? L('Jaminan Pensiun 1%', fmt(-g.iuran.jp), 'minus') : null,
+            L(`PPh 21 (TER ${g.pph.kategori} ${bp(g.pph.bp)})`, fmt(-g.pph.pajak), g.pph.pajak ? 'minus' : '', g.pph.pajak ? `dari bruto ${fmt(g.brutoPajak)}` : 'bruto masih di bawah batas tarif 0%'),
+            L('Gaji bersih', fmt(g.bersih), 'total big plus'),
+          ] },
+          { title: 'Posisi', rows: [L('Peringkat UMP 2027', `${rank} dari ${d.length}`), L('UMP tertinggi', `${esc(urut[0].prov)} ${fu(urut[0].u27)}`), L('UMP terendah', `${esc(urut[urut.length - 1].prov)} ${fu(urut[urut.length - 1].u27)}`)] },
+        ],
+        notes: [
+          'UMP berlaku mulai 1 Januari 2027 sebagai upah terendah bagi pekerja dengan masa kerja kurang dari 1 tahun. Kabupaten/kota dapat menetapkan UMK yang lebih tinggi.',
+          'Pekerja dengan masa kerja 1 tahun atau lebih diupah berdasarkan struktur dan skala upah perusahaan.',
+        ],
+        copy: copyText([`UMP ${x.prov} 2027: ${fu(x.u27)}`, x.persen !== null && x.naik ? `Naik ${pc(Math.round(x.persen * 100) / 100)} dari 2026` : '', `Perkiraan gaji bersih (${v.status}): ${fmt(g.bersih)}`]),
+      };
+    },
+
+    zakat(v) {
+      const Z = HK.RULES.zakat;
+      if (v.jenis === 'mal') {
+        const m = HK.zakatMal({ tabungan: v.tabungan, emas: v.emasNilai, investasi: v.investasi, lainnya: v.lainnya, utang: v.utang, nisab: v.nisab, haul: v.haul });
+        return {
+          head: { k: 'Zakat mal (harta) setahun', v: fmt(m.zakat), s: m.wajib ? `2,5% × harta bersih ${fmt(m.bersih)}` : (!m.cukupNisab ? `Belum wajib: harta bersih di bawah nisab ${fmt(m.nisab)}` : 'Belum wajib: harta belum dimiliki genap satu tahun (haul)') },
+          groups: [{ title: 'Perhitungan', rows: [
+            m.harta ? L('Total harta', fmt(m.harta)) : null,
+            m.utang ? L('Utang jatuh tempo', fmt(-m.utang), 'minus') : null,
+            L('Harta bersih', fmt(m.bersih), 'total'),
+            L('Nisab (85 gram emas)', fmt(m.nisab)),
+            L('Sudah dimiliki 1 tahun (haul)', m.haul ? 'ya' : 'belum'),
+            L('Zakat 2,5%', fmt(m.zakat), 'total big plus'),
+          ].filter(Boolean) }],
+          notes: ['Harta yang dihitung: tabungan, deposito, emas/perak simpanan, saham, reksa dana, piutang lancar, dan kas usaha, dikurangi utang yang jatuh tempo.', 'Nisab bawaan memakai acuan BAZNAS 2026 (Rp91.681.728, setara 85 gram emas). Anda bisa menggantinya dengan 85 × harga emas terkini.'],
+          copy: copyText(['Zakat mal', `Harta bersih: ${fmt(m.bersih)} · nisab ${fmt(m.nisab)}`, `Zakat: ${fmt(m.zakat)}`]),
+        };
+      }
+      if (v.jenis === 'fitrah') {
+        const f = HK.zakatFitrah({ jiwa: v.jiwa, perJiwa: v.perJiwa });
+        return {
+          head: { k: `Zakat fitrah ${f.jiwa} jiwa`, v: fmt(f.total), s: `atau beras <b>${String(f.berasKg).replace('.', ',')} kg</b> (${String(f.berasLiter).replace('.', ',')} liter)` },
+          groups: [{ title: 'Perhitungan', rows: [L('Jumlah jiwa', `${f.jiwa} orang`), L('Per jiwa', fmt(f.perJiwa), '', '2,5 kg / 3,5 liter beras'), L('Total zakat fitrah', fmt(f.total), 'total big plus')] }],
+          notes: ['Besaran BAZNAS RI 2026 untuk Jabodetabek Rp50.000 per jiwa (SK Ketua BAZNAS No. 14/2026). BAZNAS provinsi/kabupaten menetapkan besaran sendiri sesuai harga beras setempat.', 'Dibayar paling lambat sebelum salat Idulfitri. Fidyah 2026: Rp65.000 per hari.'],
+          copy: copyText([`Zakat fitrah ${f.jiwa} jiwa: ${fmt(f.total)}`, `Beras: ${f.berasKg} kg`]),
+        };
+      }
+      const z = HK.zakatPenghasilan({ penghasilan: v.penghasilan, lain: v.lain, periode: v.periode });
+      const per = z.periode === 'tahun' ? 'setahun' : 'per bulan';
+      return {
+        head: { k: `Zakat penghasilan ${per}`, v: fmt(z.zakat), s: z.wajib ? `2,5% × penghasilan ${fmt(z.penghasilan)}` : `Belum wajib: kurang <b>${fmt(z.kurang)}</b> dari nisab` },
+        groups: [{ title: 'Perhitungan', rows: [
+          L(`Penghasilan ${per}`, fmt(z.penghasilan)),
+          L(`Nisab ${per} (BAZNAS 2026)`, fmt(z.nisab)),
+          L('Mencapai nisab', z.wajib ? 'ya' : 'belum'),
+          L('Zakat 2,5%', fmt(z.zakat), 'total big plus'),
+        ] }],
+        notes: [`Nisab zakat pendapatan dan jasa 2026: ${fmt(Z.nisabBulan)} per bulan atau ${fmt(Z.nisabTahun)} per tahun (SK Ketua BAZNAS No. 15/2026).`, 'Bila belum mencapai nisab, dianjurkan berinfak/bersedekah. Zakat yang dibayar lewat BAZNAS/LAZ resmi dapat mengurangi penghasilan kena pajak.'],
+        copy: copyText([`Zakat penghasilan ${per}: ${fmt(z.zakat)}`, `Penghasilan ${fmt(z.penghasilan)} · nisab ${fmt(z.nisab)}`]),
+      };
+    },
+
+    terbilang(v) {
+      const t = HK.terbilang(v.angka);
+      if (t === null) return { head: { k: 'Angka terlalu besar', v: '—', s: 'Maksimal 999 triliun.' } };
+      const dasar = t + (v.rupiah ? ' rupiah' : '');
+      const teks = HK.gayaHuruf(dasar, v.gaya);
+      const akhir = v.pagar ? `# ${teks} #` : teks;
+      return {
+        head: { k: fmt(v.angka), v: esc(akhir), txt: true, s: 'Siap disalin ke kuitansi, SPJ, atau cek.' },
+        groups: [{ title: 'Pilihan penulisan', rows: [
+          L('Kapital tiap kata', esc(HK.gayaHuruf(dasar, 'judul')), 'wrap'),
+          L('Huruf besar', esc(HK.gayaHuruf(dasar, 'besar')), 'wrap'),
+          L('Untuk kuitansi', esc(`${fmt(v.angka)},00 (${HK.gayaHuruf(dasar, 'kecil')})`), 'wrap'),
+        ] }],
+        notes: ['Kuitansi dan dokumen resmi sebaiknya mencantumkan angka dan hurufnya sekaligus, seperti contoh "Untuk kuitansi".'],
+        copy: akhir,
       };
     },
   };
