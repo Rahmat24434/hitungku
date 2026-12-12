@@ -11,6 +11,8 @@ Kalkulator gaji, pajak, dan THR gratis berbahasa Indonesia: https://rahmat24434.
 - [Pensiun PNS](https://rahmat24434.github.io/hitungku/kalkulator-pensiun-pns.html) — Perkiraan pensiun pokok PNS dan tunjangan keluarga.
 - [Pesangon PHK](https://rahmat24434.github.io/hitungku/kalkulator-pesangon.html) — Pesangon, penghargaan masa kerja, dan pajak final PHK.
 - [KPR & cicilan](https://rahmat24434.github.io/hitungku/kalkulator-kpr.html) — Cicilan KPR fixed→floating atau kredit kendaraan bunga flat.
+- [Biaya beli rumah](https://rahmat24434.github.io/hitungku/kalkulator-biaya-beli-rumah.html) — BPHTB, PPN, AJB, balik nama sertifikat, dan biaya KPR.
+- [Pajak kendaraan](https://rahmat24434.github.io/hitungku/kalkulator-pajak-kendaraan.html) — Pajak motor/mobil, denda telat, 5 tahunan, tarif tiap provinsi.
 - [Hari kerja](https://rahmat24434.github.io/hitungku/kalkulator-hari-kerja.html) — Jumlah hari kerja dan tanggal tenggat, sudah memperhitungkan libur 2027.
 - [UMP 2027](https://rahmat24434.github.io/hitungku/ump-2027.html) — UMP 2027 di 38 provinsi dan gaji bersih bila digaji sesuai UMP.
 - [Cek SPT Tahunan](https://rahmat24434.github.io/hitungku/kalkulator-spt-tahunan.html) — Nihil, kurang bayar, atau lebih bayar? Hitung dari bukti potong A1/A2.

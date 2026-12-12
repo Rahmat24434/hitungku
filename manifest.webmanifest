@@ -1,7 +1,7 @@
 {
   "name": "Hitungku — Kalkulator Gaji, Pajak & THR",
   "short_name": "Hitungku",
-  "description": "Kalkulator PPh 21, gaji bersih, THR, UMP/UMK, kalender libur, zakat, gaji PNS, pesangon, dan KPR.",
+  "description": "Kalkulator PPh 21, gaji bersih, THR, UMP/UMK, kalender libur, zakat, gaji PNS, pesangon, KPR, pajak kendaraan, dan biaya beli rumah.",
   "lang": "id",
   "start_url": "./",
   "scope": "./",
