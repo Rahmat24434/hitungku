@@ -14,6 +14,11 @@ Kalkulator gaji, pajak, dan THR gratis berbahasa Indonesia: https://rahmat24434.
 - [Hari kerja](https://rahmat24434.github.io/hitungku/kalkulator-hari-kerja.html) — Jumlah hari kerja dan tanggal tenggat, sudah memperhitungkan libur 2027.
 - [UMP 2027](https://rahmat24434.github.io/hitungku/ump-2027.html) — UMP 2027 di 38 provinsi dan gaji bersih bila digaji sesuai UMP.
 - [Zakat](https://rahmat24434.github.io/hitungku/kalkulator-zakat.html) — Zakat penghasilan, harta, dan fitrah sesuai nisab BAZNAS.
+- [UMK 2027](https://rahmat24434.github.io/hitungku/umk-2027.html) — UMK 2027 kabupaten/kota dan gaji bersihnya.
+- [UMK Jawa Barat 2027](https://rahmat24434.github.io/hitungku/umk-2027-jawa-barat.html) — 27 kabupaten/kota, tertinggi Kota Bekasi.
+- [UMK Jawa Tengah 2027](https://rahmat24434.github.io/hitungku/umk-2027-jawa-tengah.html) — 35 kabupaten/kota, tertinggi Kota Semarang.
+- [UMK Jawa Timur 2027](https://rahmat24434.github.io/hitungku/umk-2027-jawa-timur.html) — 38 kabupaten/kota, tertinggi Kota Surabaya.
+- [UMK Banten 2027](https://rahmat24434.github.io/hitungku/umk-2027-banten.html) — 8 kabupaten/kota, tertinggi Kota Cilegon.
 - [Panduan SPT Coretax](https://rahmat24434.github.io/hitungku/panduan-lapor-spt-coretax.html) — Langkah lapor SPT Tahunan karyawan di Coretax, batas 31 Maret 2027.
 - [Kalender 2027](https://rahmat24434.github.io/hitungku/kalender-2027.html) — Libur nasional, cuti bersama, dan long weekend 2027 lengkap.
 
