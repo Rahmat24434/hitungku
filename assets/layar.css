@@ -1,0 +1,97 @@
+/* Hitungku — layar jam sholat digital untuk TV masjid. Ukuran memakai vh/vw agar pas di TV 16:9 maupun layar tegak. */
+@font-face{font-family:"Hanken Grotesk";font-weight:400;font-display:swap;src:url(hanken-grotesk-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-weight:600;font-display:swap;src:url(hanken-grotesk-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-weight:700;font-display:swap;src:url(hanken-grotesk-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Bricolage Grotesque";font-weight:700;font-display:swap;src:url(bricolage-grotesque-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Spline Sans Mono";font-weight:600;font-display:swap;src:url(spline-sans-mono-latin-600-normal.woff2) format("woff2")}
+
+:root{
+  --l-bg:#06130e; --l-bg2:#0b1f17; --l-ink:#ecf5f0; --l-muted:#8fb0a1; --l-tile:#10281e; --l-line:#1d3b2f;
+  --l-accent:#3cc497; --l-accent-ink:#04120c; --l-gold:#f2b84b; --l-band:#0d2a1f;
+  --disp:"Bricolage Grotesque",system-ui,sans-serif; --body:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"Spline Sans Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+body.terang{--l-bg:#f3f5f1; --l-bg2:#e6ece6; --l-ink:#10201a; --l-muted:#4f6359; --l-tile:#ffffff; --l-line:#cfdad2; --l-accent:#0f7a5c; --l-accent-ink:#ffffff; --l-gold:#a86a00; --l-band:#0f7a5c}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body.layar{background:radial-gradient(120vw 80vh at 50% -10%,var(--l-bg2),var(--l-bg) 60%);color:var(--l-ink);font-family:var(--body);overflow:hidden;-webkit-font-smoothing:antialiased}
+body.diam{cursor:none}
+
+.lyr{height:100vh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto auto;gap:2.2vh;padding:3vh 3.2vw 2.4vh}
+.lyr-top{min-width:0;display:flex;justify-content:space-between;align-items:flex-start;gap:3vw}
+.lyr-masjid .nm{font-family:var(--disp);font-weight:700;font-size:4.6vh;line-height:1.1;letter-spacing:-.01em}
+.lyr-masjid .lok{font-size:2.3vh;color:var(--l-muted);margin-top:.6vh}
+.lyr-tgl{text-align:right;font-size:2.6vh;line-height:1.35}
+.lyr-tgl [data-hijriah]{color:var(--l-accent);font-weight:600}
+
+.lyr-jam{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.lyr-jam .jam{font-family:var(--mono);font-weight:600;font-size:min(25vh,17vw);line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.lyr-jam .jam span{font-size:.38em;color:var(--l-muted);letter-spacing:0;margin-left:.15em}
+.lyr-jam .info{font-size:3.6vh;margin-top:2vh;color:var(--l-muted);text-align:center}
+.lyr-jam .info b{color:var(--l-ink)}
+.lyr-jam .info .cd{font-family:var(--mono);font-weight:600;color:var(--l-gold);font-variant-numeric:tabular-nums}
+
+.lyr-waktu{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1.1vw}
+.lyr-waktu .tile{background:var(--l-tile);border:1px solid var(--l-line);border-radius:1.8vh;padding:1.8vh .5vw;text-align:center;transition:background .3s,color .3s}
+.lyr-waktu .tile .nm{font-size:2.6vh;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--l-muted)}
+.lyr-waktu .tile .j{font-family:var(--mono);font-weight:600;font-size:6vh;line-height:1.15;margin-top:.4vh;font-variant-numeric:tabular-nums}
+.lyr-waktu .tile.kecil .j{font-size:4.4vh;color:var(--l-muted)}
+.lyr-waktu .tile.berikut{background:var(--l-accent);border-color:var(--l-accent);color:var(--l-accent-ink)}
+.lyr-waktu .tile.berikut .nm,.lyr-waktu .tile.berikut .j{color:var(--l-accent-ink)}
+.lyr-waktu .tile.aktif{background:var(--l-gold);border-color:var(--l-gold);color:#1b1200}
+.lyr-waktu .tile.aktif .nm,.lyr-waktu .tile.aktif .j{color:#1b1200}
+
+.lyr-bawah{min-width:0;display:flex;align-items:center;gap:1.5vw}
+.marquee{flex:1;min-width:0;overflow:hidden;background:var(--l-band);border-radius:1.2vh;height:6vh;display:flex;align-items:center;color:#ecf5f0}
+.marquee span{display:inline-block;white-space:nowrap;padding-left:100%;font-size:3vh;animation:geser 30s linear infinite}
+@keyframes geser{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.kredit{font-size:1.6vh;color:var(--l-muted);white-space:nowrap;text-align:right;line-height:1.3}
+
+.lyr-ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:5vh 5vw;z-index:5}
+.lyr-ov[hidden]{display:none}
+.lyr-ov.iqamah{background:radial-gradient(100vw 80vh at 50% 30%,var(--l-bg2),var(--l-bg) 70%)}
+.lyr-ov.sholat,.lyr-ov.jumat{background:#000;color:#5f7a6d}
+.lyr-ov .judul{font-family:var(--disp);font-weight:700;font-size:7vh;letter-spacing:-.01em}
+.lyr-ov .hitung{font-family:var(--mono);font-weight:600;font-size:min(30vh,22vw);line-height:1.05;color:var(--l-gold);font-variant-numeric:tabular-nums;margin:2vh 0}
+.lyr-ov.sholat .hitung,.lyr-ov.jumat .hitung{font-size:12vh;color:#3d5247}
+.lyr-ov .sub{font-size:3.6vh}
+
+.lyr-gear{position:fixed;right:1.4vw;bottom:2.2vh;z-index:6;width:6vh;height:6vh;min-width:44px;min-height:44px;border-radius:50%;border:1px solid var(--l-line);background:var(--l-tile);color:var(--l-ink);font-size:3vh;cursor:pointer;opacity:.9;transition:opacity .4s}
+.lyr-gear:focus-visible{outline:3px solid var(--l-gold);outline-offset:3px}
+body.diam .lyr-gear{opacity:0;pointer-events:none}
+
+/* pengaturan */
+.lyr-atur{max-width:760px;width:calc(100vw - 32px);max-height:calc(100vh - 32px);overflow:auto;border:0;border-radius:18px;padding:0;background:#fff;color:#14201a;font-family:var(--body);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.lyr-atur::backdrop{background:rgba(2,10,6,.72)}
+.lyr-atur form{padding:22px 24px 18px}
+.lyr-atur h2{font-family:var(--disp);font-size:24px;margin:0 0 14px}
+.lyr-atur label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600;color:#33453b}
+.lyr-atur input,.lyr-atur select,.lyr-atur textarea{font:inherit;font-weight:400;font-size:16px;padding:10px 12px;border:1px solid #c9d4cb;border-radius:10px;background:#f6f8f4;color:#14201a;width:100%}
+.lyr-atur input:focus,.lyr-atur select:focus,.lyr-atur textarea:focus{outline:2px solid #0f7a5c;outline-offset:1px}
+.lyr-atur .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.lyr-atur fieldset{border:1px solid #dbe3dc;border-radius:12px;padding:10px 12px 12px;margin:0 0 12px}
+.lyr-atur legend{font-size:14px;font-weight:700;padding:0 6px;color:#33453b}
+.lyr-atur .grid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.lyr-atur .full{margin-bottom:10px}
+.lyr-atur .cek{flex-direction:row;align-items:center;gap:10px;font-weight:500;margin:6px 0}
+.lyr-atur .cek input{width:20px;height:20px}
+.lyr-atur .aksi{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.lyr-atur button{font:inherit;font-weight:700;font-size:16px;padding:11px 18px;border-radius:10px;border:1px solid #c9d4cb;background:#fff;color:#14201a;cursor:pointer}
+.lyr-atur button.utama{background:#0f7a5c;border-color:#0f7a5c;color:#fff}
+.lyr-atur button:focus-visible,.lyr-atur a:focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
+.lyr-atur a{color:#0a5f47;font-weight:600}
+.lyr-atur .catatan{font-size:13px;color:#54645b;margin:14px 0 0;line-height:1.5}
+@media (max-width:560px){.lyr-atur .grid{grid-template-columns:minmax(0,1fr)}.lyr-atur .grid5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* layar tegak (TV diputar atau HP) */
+@media (max-aspect-ratio:1/1){
+  .lyr{grid-template-rows:auto 1fr auto auto}
+  .lyr-top{flex-direction:column;gap:1.4vh}
+  .lyr-tgl{text-align:left}
+  .lyr-waktu{grid-template-columns:repeat(4,minmax(0,1fr));gap:1.6vw}
+  .lyr-waktu .tile .j{font-size:min(4.6vh,6.2vw)}
+  .lyr-waktu .tile.kecil .j{font-size:min(3.8vh,5.2vw)}
+  .lyr-waktu .tile .nm{font-size:min(2.4vh,3.4vw)}
+  .lyr-jam .jam{font-size:min(16vh,24vw)}
+  .kredit{display:none}
+}

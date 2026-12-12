@@ -121,6 +121,14 @@
     // Ramadan 1448 H: 1 Ramadan diperkirakan Senin 8 Februari 2027 (BRIN, kriteria MABIMS; Muhammadiyah/KHGT sama).
     // Idulfitri pemerintah 10 Maret 2027 (SKB libur 2027), Muhammadiyah 9 Maret 2027. Tanggal resmi menunggu sidang isbat.
     ramadan: { tahunH: 1448, mulai: '2027-02-08', hari: 30, idulfitri: '2027-03-10', idulfitriMuhammadiyah: '2027-03-09' },
+    // Arah kiblat: koordinat Kakbah.
+    kiblat: { lat: 21.4225, lng: 39.8262 },
+    // Tanggal Hijriah = kalender Umm al-Qura digeser agar cocok dengan hari besar di SKB libur 2027:
+    // 27 Rajab 1448 = 5 Jan, 1 Ramadan = 8 Feb, 1 Muharam 1449 = 6 Jun (sama); 1 Syawal = 10 Mar, 10 Zulhijah = 17 Mei,
+    // 12 Rabiulawal 1449 = 15 Agu, 27 Rajab 1449 = 26 Des 2027 (Umm al-Qura sehari lebih awal). [mulai tanggal, geser hari]
+    hijriahKoreksi: [['2027-03-09', -1], ['2027-06-06', 0], ['2027-08-03', -1]],
+    // Tanggal yang tidak ada di Umm al-Qura: Ramadan 1448 versi pemerintah 30 hari (Idulfitri 10 Maret 2027).
+    hijriahKhusus: { '2027-03-09': [30, 9, 1448] },
     // SPT Tahunan PPh orang pribadi tahun pajak 2026: batas lapor 31 Maret 2027, denda terlambat Rp100.000 (UU KUP Pasal 7).
     spt: { tahunPajak: 2026, batas: '2027-03-31', denda: 100000, masaBerlakuBilling: 14 },
   };
@@ -796,6 +804,64 @@
     return h + '</tbody></table>';
   }
 
+  // ---------- Jadwal sholat harian, waktu berikutnya, kiblat, Hijriah ----------
+  const SHOLAT = ['subuh', 'zuhur', 'asar', 'magrib', 'isya'];
+  const NAMA_WAKTU = { imsak: 'Imsak', subuh: 'Subuh', terbit: 'Terbit', duha: 'Duha', zuhur: 'Zuhur', asar: 'Asar', magrib: 'Magrib', isya: 'Isya' };
+  const BULAN_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const BULAN_HIJRIAH = ['Muharam', 'Safar', 'Rabiulawal', 'Rabiulakhir', 'Jumadilawal', 'Jumadilakhir', 'Rajab', 'Syakban', 'Ramadan', 'Syawal', 'Zulkaidah', 'Zulhijah'];
+  const dua = (x) => String(x).padStart(2, '0');
+  /** Jadwal sholat satu bulan Masehi untuk satu lokasi. */
+  function jadwalBulan(o) {
+    const y = Number(o.tahun), m = Number(o.bulan);
+    const jumlah = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const rows = [];
+    for (let d = 1; d <= jumlah; d++) {
+      const tanggal = `${y}-${dua(m)}-${dua(d)}`;
+      const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+      rows.push({ tanggal, d, dow, hari: HARI[dow], ...waktuSalat(tanggal, n(o.lat), n(o.lng), n(o.tz), n(o.elv)) });
+    }
+    return { rows, tahun: y, bulan: m, namaBulan: BULAN_ID[m - 1], zona: ZONA[o.tz] || 'UTC+' + o.tz };
+  }
+  /** Waktu sholat berikutnya. menit boleh pecahan (detik). Setelah Isya, beralih ke Subuh (atau Imsak) besok. */
+  function waktuBerikut(hariIni, besok, menit, o = {}) {
+    const daftar = o.imsak ? ['imsak', ...SHOLAT] : SHOLAT;
+    for (const k of daftar) if (hariIni[k] > menit) return { nama: k, waktu: hariIni[k], sisa: hariIni[k] - menit, besok: false };
+    const k = daftar[0];
+    return { nama: k, waktu: besok[k], sisa: 24 * 60 - menit + besok[k], besok: true };
+  }
+  /** Arah kiblat (derajat dari utara sejati, searah jarum jam) — rumus segitiga bola. */
+  function arahKiblat(lat, lng) {
+    const K = RULES.kiblat;
+    const f1 = lat * RAD, f2 = K.lat * RAD, dl = (K.lng - lng) * RAD;
+    const b = Math.atan2(Math.sin(dl), Math.cos(f1) * Math.tan(f2) - Math.sin(f1) * Math.cos(dl)) / RAD;
+    return (b + 360) % 360;
+  }
+  /** Tanggal Hijriah (kalender pemerintah, lihat RULES.hijriahKoreksi); koreksi = geser manual ±hari. null bila browser tak mendukung. */
+  function tanggalHijriah(iso, koreksi = 0) {
+    const khusus = !Number(koreksi) && RULES.hijriahKhusus[iso];
+    if (khusus) return { hari: khusus[0], bulan: khusus[1], tahun: khusus[2], namaBulan: BULAN_HIJRIAH[khusus[1] - 1], teks: `${khusus[0]} ${BULAN_HIJRIAH[khusus[1] - 1]} ${khusus[2]} H` };
+    let geser = 0;
+    for (const [t, k] of RULES.hijriahKoreksi) if (iso >= t) geser = k;
+    try {
+      const d = new Date(msDari(geserHari(iso, geser + Number(koreksi || 0))) + 12 * 3600000);
+      const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' }).formatToParts(d);
+      const ambil = (t) => Number((parts.find((p) => p.type === t) || {}).value);
+      const hari = ambil('day'), bulan = ambil('month'), tahun = ambil('year') || ambil('relatedYear');
+      if (!hari || !bulan || !tahun || bulan > 12) return null;
+      return { hari, bulan, tahun, namaBulan: BULAN_HIJRIAH[bulan - 1], teks: `${hari} ${BULAN_HIJRIAH[bulan - 1]} ${tahun} H` };
+    } catch (e) { return null; }
+  }
+  /** Tabel jadwal sholat sebulan (HTML) — dipakai build dan browser. */
+  function tabelBulanHtml(j, o = {}) {
+    const KOL = ['imsak', 'subuh', 'terbit', 'duha', 'zuhur', 'asar', 'magrib', 'isya'];
+    let h = `<table class="tbl sholat"><caption>${o.judul ? o.judul + ' · ' : ''}${j.namaBulan} ${j.tahun} · ${j.zona}</caption><thead><tr><th class="t">Tanggal</th>${KOL.map((k) => `<th>${NAMA_WAKTU[k]}</th>`).join('')}</tr></thead><tbody>`;
+    for (const r of j.rows) {
+      const cls = [r.tanggal === o.hariIni ? 'hl' : '', r.dow === 5 ? 'jumat' : ''].filter(Boolean).join(' ');
+      h += `<tr${cls ? ` class="${cls}"` : ''}${r.tanggal === o.hariIni ? ' aria-current="date"' : ''}><td class="t">${r.hari.slice(0, 3)} ${r.d}</td>${KOL.map((k) => `<td>${jamMenit(r[k])}</td>`).join('')}</tr>`;
+    }
+    return h + '</tbody></table>';
+  }
+
   // ---------- SPT Tahunan karyawan dari bukti potong ----------
   /**
    * o: { status, bukti: [{ neto, pph }] (BPA1 angka 13 & 21 / BPA2 "Jumlah Penghasilan Neto" & "PPh Pasal 21 Terutang pada
@@ -826,6 +892,7 @@
   const api = {
     RULES, STATUSES, ALASAN_PHK, HARI, n, rp, pct, floorK,
     waktuSalat, imsakiyah, sekarangDi, tabelImsakiyahHtml, jamMenit, ZONA, WAKTU, cekSpt,
+    jadwalBulan, waktuBerikut, arahKiblat, tanggalHijriah, tabelBulanHtml, SHOLAT, NAMA_WAKTU, BULAN_ID, BULAN_HIJRIAH,
     ptkpSetahun, terKategori, terTarif, pph21Ter, progresif, premiPemberiKerja, iuranPekerja, iuranPemberiKerjaLain,
     pph21Setahun, gajiBersih, thr, thrAsn, gajiPns, pensiunPns, pesangon, kompensasiPkwt, lembur, kpr,
     bulanPenuh, geserHari, parseTanggal,

@@ -73,7 +73,7 @@
   }
   const DEFAULTS = snapshot();
   // Halaman UMK dan imsakiyah per daerah menyimpan isiannya sendiri-sendiri.
-  const KEY = 'hitungku:' + calcId + (calcId === 'umk' || calcId === 'imsakiyah' ? ':' + (location.pathname.split('/').pop() || 'index') : '');
+  const KEY = 'hitungku:' + calcId + (calcId === 'umk' || calcId === 'imsakiyah' || calcId === 'sholat' ? ':' + (location.pathname.split('/').pop() || 'index') : '');
   try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) apply(saved); } catch (e) { /* penyimpanan tidak tersedia */ }
 
   // UMK: pilihan kabupaten/kota mengikuti provinsi.
@@ -103,7 +103,7 @@
     kotaEl.innerHTML = daftar.map((k) => `<option value="${k[0]}">${esc(k[2])}</option>`).join('');
     kotaEl.value = daftar.some((k) => k[0] === pilih) ? pilih : daftar[0][0];
   }
-  if (calcId === 'imsakiyah' && KT && provEl && kotaEl) {
+  if ((calcId === 'imsakiyah' || calcId === 'sholat') && KT && provEl && kotaEl) {
     let kotaTersimpan = null;
     try { kotaTersimpan = (JSON.parse(localStorage.getItem(KEY) || 'null') || {}).kota || null; } catch (e) { /* abaikan */ }
     const awal = KT.cari(kotaTersimpan || kotaEl.value);
@@ -687,10 +687,62 @@
           `${esc(k[2])}, ${esc(KT.PROV[k[1]])}. Waktu dalam ${z}, dihitung untuk ${esc(k[3])} dengan kriteria Kemenag; bisa berbeda 1–2 menit dari jadwal masjid setempat.`,
           `1 Ramadan 1448 H diperkirakan ${tgl(R0.mulai)}. Idulfitri ${tgl(R0.idulfitri)} (pemerintah) atau ${tgl(R0.idulfitriMuhammadiyah)} (Muhammadiyah).`,
           diHalamannya ? '' : `<a href="${halaman}">Buka halaman jadwal ${esc(k[2])}</a> untuk dicetak atau dibagikan.`,
+          `Jadwal sholat harian dan arah kiblat: <a href="jadwal-sholat-${KT.slug(k[2])}.html">jadwal sholat ${esc(k[2])}</a>.`,
         ].filter(Boolean),
         copy: copyText([
           `Jadwal Imsakiyah Ramadan ${j.tahunH} H — ${k[2]} (${z})`,
           ...j.rows.map((r) => `${r.ke}. ${r.hari.slice(0, 3)} ${HK.parseTanggal(r.tanggal).d}/${HK.parseTanggal(r.tanggal).m} · imsak ${J(r.imsak)} · buka ${J(r.magrib)}`),
+        ]),
+      };
+    },
+
+    sholat(v) {
+      const k = KT.cari(v.kota) || KT.cari('31.71') || KT.KOTA[0];
+      const J = HK.jamMenit, z = HK.ZONA[k[7]];
+      const now = HK.sekarangDi(k[7]);
+      const besokIso = HK.geserHari(now.tanggal, 1);
+      const w = HK.waktuSalat(now.tanggal, k[4], k[5], k[7], k[6]);
+      const wb = HK.waktuSalat(besokIso, k[4], k[5], k[7], k[6]);
+      const nx = HK.waktuBerikut(w, wb, now.menit + now.detik / 60);
+      const jumat = (iso) => { const t = HK.parseTanggal(iso); return new Date(Date.UTC(t.y, t.m - 1, t.d)).getUTCDay() === 5; };
+      const nama = (key, iso) => (key === 'zuhur' && jumat(iso) ? 'Jumat' : HK.NAMA_WAKTU[key]);
+      const sisa = (m) => { m = Math.max(1, Math.ceil(m)); const h = Math.floor(m / 60), mm = m % 60; return h ? `${h} jam ${mm} menit` : `${mm} menit`; };
+      const hij = HK.tanggalHijriah(now.tanggal);
+      const q = HK.arahKiblat(k[4], k[5]);
+      const qTeks = q.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '°';
+      // Tabel bulanan: ikut daerah dan bulan yang dipilih (tombol ‹ ›), bawaan bulan berjalan.
+      if (!sholatBulan) sholatBulan = now.tanggal.slice(0, 7);
+      const [ty, tm] = sholatBulan.split('-').map(Number);
+      const tb = document.querySelector('[data-sholat-tabel]');
+      const kunci = k[0] + '|' + sholatBulan + '|' + now.tanggal;
+      if (tb && tb.dataset.kunci !== kunci) {
+        const jb = HK.jadwalBulan({ lat: k[4], lng: k[5], elv: k[6], tz: k[7], tahun: ty, bulan: tm });
+        tb.innerHTML = HK.tabelBulanHtml(jb, { judul: esc(k[2]), hariIni: now.tanggal });
+        tb.dataset.kunci = kunci;
+        const der = (x, pos, neg) => `${Math.abs(x).toLocaleString('id-ID', { maximumFractionDigits: 2 })}° ${x < 0 ? neg : pos}`;
+        const info = document.querySelector('[data-sholat-info]');
+        if (info) info.textContent = `Titik acuan ${k[3]}: ${der(k[4], 'LU', 'LS')}, ${der(k[5], 'BT', 'BB')}, ±${k[6]} m · ${z} · kriteria Kemenag`;
+      }
+      const halaman = 'jadwal-sholat-' + KT.slug(k[2]) + '.html';
+      const diHalamannya = location.pathname.endsWith('/' + halaman);
+      const R0 = HK.RULES.ramadan;
+      const ramadanDekat = now.tanggal >= HK.geserHari(R0.mulai, -45) && now.tanggal <= HK.geserHari(R0.mulai, R0.hari);
+      return {
+        head: { k: `Waktu sholat berikutnya${nx.besok ? ' (besok)' : ''} · ${nama(nx.nama, nx.besok ? besokIso : now.tanggal)}`, v: `${J(nx.waktu)} ${z}`, s: `<b>${sisa(nx.sisa)}</b> lagi · ${tgl(now.tanggal)}${hij ? ` · ${hij.teks}` : ''}` },
+        groups: [
+          { title: `Hari ini, ${tgl(now.tanggal)}`, rows: HK.WAKTU.map((key) => L(nama(key, now.tanggal), J(w[key]), !nx.besok && key === nx.nama ? 'next' : '', key === 'imsak' ? 'untuk puasa sunah & Ramadan' : key === 'terbit' ? 'batas akhir Subuh' : '')) },
+          { title: 'Arah kiblat', rows: [L(`Dari ${esc(k[3])}`, qTeks, '', 'dari utara sejati, searah jarum jam (barat laut)')] },
+        ],
+        notes: [
+          `${esc(k[2])}, ${esc(KT.PROV[k[1]])}. Kriteria Kemenag; bisa berbeda 1–2 menit dari jadwal masjid setempat.`,
+          diHalamannya ? '' : `<a href="${halaman}">Buka halaman jadwal sholat ${esc(k[2])}</a> untuk dicetak atau dibagikan.`,
+          ramadanDekat ? `Ramadan 1448 H: lihat <a href="jadwal-imsakiyah-2027-${KT.slug(k[2])}.html">jadwal imsakiyah ${esc(k[2])}</a>.` : '',
+          `<a href="layar-masjid.html?kota=${k[0]}">Tampilkan di TV masjid</a> dengan hitung mundur iqamah.`,
+        ].filter(Boolean),
+        copy: copyText([
+          `Jadwal sholat ${k[2]} — ${tgl(now.tanggal)}${hij ? ' / ' + hij.teks : ''}`,
+          HK.WAKTU.map((key) => `${nama(key, now.tanggal)} ${J(w[key])}`).join(' · ') + ' ' + z,
+          `Arah kiblat ${qTeks} dari utara`,
         ]),
       };
     },
@@ -768,6 +820,14 @@
   };
 
   // ---------- jalan ----------
+  let sholatBulan = null; // 'YYYY-MM' untuk tabel jadwal sholat bulanan
+  document.querySelectorAll('[data-bulan]').forEach((btn) => btn.addEventListener('click', () => {
+    if (!sholatBulan) return;
+    const [y, m] = sholatBulan.split('-').map(Number);
+    const d = new Date(Date.UTC(y, m - 1 + Number(btn.dataset.bulan), 1));
+    sholatBulan = d.toISOString().slice(0, 7);
+    run();
+  }));
   let touched = false;
   try { touched = !!localStorage.getItem(KEY); } catch (e) { /* abaikan */ }
   let lastCopy = '';
@@ -832,7 +892,7 @@
   form.querySelectorAll('[data-type="money"]').forEach(formatMoneyInput);
   run();
   // Imsakiyah: hitung mundur imsak/buka puasa diperbarui tiap 30 detik.
-  if (calcId === 'imsakiyah') {
+  if (calcId === 'imsakiyah' || calcId === 'sholat') {
     setInterval(() => { if (!document.hidden) run(); }, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); });
   }

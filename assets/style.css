@@ -266,3 +266,19 @@ details.more>.fields{padding-bottom:6px}
 .imsak-wrap .hp-note{display:none;font-size:12.5px;color:var(--faint);margin:6px 0 0}
 @media (max-width:520px){.imsak-wrap{padding:12px 10px 8px;margin-left:-6px;margin-right:-6px}.tbl.imsak{font-size:12.5px}.tbl.imsak td,.tbl.imsak th{padding:6px 2px}.tbl.imsak th:nth-child(5),.tbl.imsak td:nth-child(5),.tbl.imsak th:nth-child(6),.tbl.imsak td:nth-child(6){display:none}.tbl.imsak td:first-child{width:auto}.tbl.imsak th{font-size:10.5px;letter-spacing:.02em}.imsak-wrap .hp-note{display:block}}
 @media print{body[data-calc=imsakiyah] .result{display:none!important}.imsak-wrap{border:0;box-shadow:none;padding:0;margin:0}.imsak-wrap .wrap-head p,.imsak-wrap .hp-note{display:none!important}.tbl.imsak th,.tbl.imsak td{display:table-cell!important}.tbl.imsak{font-size:11px}.tbl.imsak td,.tbl.imsak th{padding:2px 4px}}
+
+/* ---------- jadwal sholat ---------- */
+.ln.next .l,.ln.next .a{color:var(--accent-strong);font-weight:700}
+.ln.next .l::after{content:" · berikutnya";font-weight:600;font-size:12.5px;color:var(--accent)}
+.bulan-nav{display:flex;gap:8px}
+.bulan-nav .btn{padding:7px 12px;font-size:13.5px}
+.tbl.sholat{font-size:14px}
+.tbl.sholat caption{caption-side:top;text-align:left;font-family:var(--disp);font-weight:700;font-size:clamp(17px,2vw,20px);color:var(--ink);padding:0 0 10px;letter-spacing:-.01em}
+.tbl.sholat td:first-child{white-space:nowrap}
+.tbl.sholat th:nth-child(3),.tbl.sholat th:nth-child(9){color:var(--accent)}
+.tbl.sholat tr.jumat td:first-child{color:var(--accent-strong);font-weight:700}
+.tbl.sholat tr.hl td{background:var(--accent-soft);color:var(--ink);font-weight:600}
+@media (max-width:520px){.tbl.sholat{font-size:12.5px}.tbl.sholat td,.tbl.sholat th{padding:6px 2px}.tbl.sholat th:nth-child(2),.tbl.sholat td:nth-child(2),.tbl.sholat th:nth-child(5),.tbl.sholat td:nth-child(5){display:none}.tbl.sholat th{font-size:10.5px;letter-spacing:.02em}.bulan-nav .btn{padding:6px 10px}}
+@media print{body[data-calc=sholat] .result,.bulan-nav{display:none!important}.tbl.sholat th,.tbl.sholat td{display:table-cell!important;padding:2px 4px}.tbl.sholat{font-size:11px}}
+.shot{margin:4px 0 28px}
+.shot img{width:100%;height:auto;border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow);display:block;background:#06130e}
