@@ -72,7 +72,8 @@
     });
   }
   const DEFAULTS = snapshot();
-  const KEY = 'hitungku:' + calcId + (calcId === 'umk' ? ':' + location.pathname.split('/').pop() : '');
+  // Halaman UMK dan imsakiyah per daerah menyimpan isiannya sendiri-sendiri.
+  const KEY = 'hitungku:' + calcId + (calcId === 'umk' || calcId === 'imsakiyah' ? ':' + (location.pathname.split('/').pop() || 'index') : '');
   try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) apply(saved); } catch (e) { /* penyimpanan tidak tersedia */ }
 
   // UMK: pilihan kabupaten/kota mengikuti provinsi.
@@ -90,6 +91,25 @@
     try { kabTersimpan = (JSON.parse(localStorage.getItem(KEY) || 'null') || {}).kab || null; } catch (e) { /* abaikan */ }
     isiKab(kabTersimpan || kabEl.value);
     provEl.addEventListener('change', () => isiKab(null));
+  }
+
+  // Imsakiyah: pilihan kabupaten/kota mengikuti provinsi (data di kota.js).
+  const KT = window.HK_KOTA;
+  const kotaEl = form.querySelector('[name="kota"]');
+  function isiKota(pilih) {
+    const pi = KT.PROV.indexOf(provEl.value);
+    const daftar = KT.KOTA.filter((k) => k[1] === pi).sort((a, b) => a[2].localeCompare(b[2], 'id'));
+    if (!daftar.length) return;
+    kotaEl.innerHTML = daftar.map((k) => `<option value="${k[0]}">${esc(k[2])}</option>`).join('');
+    kotaEl.value = daftar.some((k) => k[0] === pilih) ? pilih : daftar[0][0];
+  }
+  if (calcId === 'imsakiyah' && KT && provEl && kotaEl) {
+    let kotaTersimpan = null;
+    try { kotaTersimpan = (JSON.parse(localStorage.getItem(KEY) || 'null') || {}).kota || null; } catch (e) { /* abaikan */ }
+    const awal = KT.cari(kotaTersimpan || kotaEl.value);
+    if (awal) provEl.value = KT.PROV[awal[1]];
+    isiKota(awal ? awal[0] : null);
+    provEl.addEventListener('change', () => isiKota(null));
   }
 
   // ---------- tampil/sembunyi bersyarat ----------
@@ -604,6 +624,130 @@
       };
     },
 
+    imsakiyah(v) {
+      const k = KT.cari(v.kota) || KT.cari('31.71') || KT.KOTA[0];
+      const j = HK.imsakiyah({ lat: k[4], lng: k[5], elv: k[6], tz: k[7] });
+      const J = HK.jamMenit, z = j.zona, R0 = HK.RULES.ramadan;
+      const now = HK.sekarangDi(k[7]);
+      const sisa = (m) => { const h = Math.floor(m / 60), mm = m % 60; return h ? `${h} jam ${mm} menit` : `${mm} menit`; };
+      const lama = (m) => `${Math.floor(m / 60)} jam ${m % 60} menit`;
+      const utc = (iso) => { const t = HK.parseTanggal(iso); return Date.UTC(t.y, t.m - 1, t.d); };
+      const idx = j.rows.findIndex((r) => r.tanggal === now.tanggal);
+      let head, row, judul;
+      if (idx >= 0) {
+        row = j.rows[idx];
+        const besok = j.rows[idx + 1];
+        judul = `Hari ini, ${tgl(row.tanggal)}`;
+        if (now.menit < row.imsak) head = { k: `Imsak hari ini · Ramadan ke-${row.ke}`, v: `${J(row.imsak)} ${z}`, s: `<b>${sisa(row.imsak - now.menit)}</b> lagi · Subuh ${J(row.subuh)} · buka puasa ${J(row.magrib)}` };
+        else if (now.menit < row.magrib) head = { k: `Buka puasa hari ini · Ramadan ke-${row.ke}`, v: `${J(row.magrib)} ${z}`, s: `<b>${sisa(row.magrib - now.menit)}</b> lagi · imsak tadi ${J(row.imsak)}` };
+        else if (besok) head = { k: `Imsak besok · Ramadan ke-${besok.ke}`, v: `${J(besok.imsak)} ${z}`, s: `<b>${sisa(24 * 60 - now.menit + besok.imsak)}</b> lagi · buka puasa besok ${J(besok.magrib)}` };
+        else head = { k: `Hari terakhir Ramadan ${j.tahunH} H`, v: 'Selamat Idulfitri', txt: true, s: `Idulfitri ${tgl(R0.idulfitri)} menurut pemerintah.` };
+      } else if (now.tanggal < j.mulai) {
+        row = j.rows[0];
+        const hari = Math.round((utc(j.mulai) - utc(now.tanggal)) / 86400000);
+        judul = `1 Ramadan ${j.tahunH} H, ${tgl(row.tanggal)}`;
+        head = { k: `Buka puasa hari pertama · ${tgl(row.tanggal)}`, v: `${J(row.magrib)} ${z}`, s: `Imsak <b>${J(row.imsak)}</b> · Ramadan dimulai <b>${hari} hari</b> lagi (perkiraan, menunggu sidang isbat)` };
+      } else {
+        row = j.rows[j.rows.length - 1];
+        judul = `Hari terakhir, ${tgl(row.tanggal)}`;
+        head = { k: `Ramadan ${j.tahunH} H sudah selesai`, v: 'Selamat Idulfitri', txt: true, s: 'Tabel di bawah adalah jadwal Ramadan 1448 H, 8 Februari – 9 Maret 2027.' };
+      }
+      // Tabel 30 hari di bawah kalkulator ikut diperbarui saat daerah atau tanggal berganti.
+      const tb = document.querySelector('[data-imsak-tabel]');
+      const kunci = k[0] + '|' + now.tanggal;
+      if (tb && tb.dataset.kunci !== kunci) {
+        tb.innerHTML = HK.tabelImsakiyahHtml(j, { judul: `${esc(k[2])} · Ramadan ${j.tahunH} H / 2027`, hariIni: now.tanggal });
+        tb.dataset.kunci = kunci;
+        const der = (x, pos, neg) => `${Math.abs(x).toLocaleString('id-ID', { maximumFractionDigits: 2 })}° ${x < 0 ? neg : pos}`;
+        const info = document.querySelector('[data-imsak-info]');
+        if (info) info.textContent = `Titik acuan ${k[3]}: ${der(k[4], 'LU', 'LS')}, ${der(k[5], 'BT', 'BB')}, ±${k[6]} m · ${z} · kriteria Kemenag`;
+      }
+      const halaman = 'jadwal-imsakiyah-2027-' + KT.slug(k[2]) + '.html';
+      const diHalamannya = location.pathname.endsWith('/' + halaman);
+      return {
+        head,
+        groups: [
+          { title: judul, rows: [
+            L('Imsak', J(row.imsak), '', '10 menit sebelum Subuh'),
+            L('Subuh', J(row.subuh)),
+            L('Terbit', J(row.terbit)),
+            L('Duha', J(row.duha)),
+            L('Zuhur', J(row.zuhur)),
+            L('Asar', J(row.asar)),
+            L('Magrib · buka puasa', J(row.magrib), 'total'),
+            L('Isya', J(row.isya)),
+          ] },
+          { title: 'Sepanjang Ramadan', rows: [
+            L('Imsak', `${J(j.imsakAwal.imsak)}–${J(j.imsakAkhir.imsak)}`),
+            L('Buka puasa', `${J(j.magribAwal.magrib)}–${J(j.magribAkhir.magrib)}`),
+            L('Lama puasa (Subuh sampai Magrib)', `${lama(j.lamaMin.lama)} – ${lama(j.lamaMax.lama)}`, 'wrap'),
+          ] },
+        ],
+        notes: [
+          `${esc(k[2])}, ${esc(KT.PROV[k[1]])}. Waktu dalam ${z}, dihitung untuk ${esc(k[3])} dengan kriteria Kemenag; bisa berbeda 1–2 menit dari jadwal masjid setempat.`,
+          `1 Ramadan 1448 H diperkirakan ${tgl(R0.mulai)}. Idulfitri ${tgl(R0.idulfitri)} (pemerintah) atau ${tgl(R0.idulfitriMuhammadiyah)} (Muhammadiyah).`,
+          diHalamannya ? '' : `<a href="${halaman}">Buka halaman jadwal ${esc(k[2])}</a> untuk dicetak atau dibagikan.`,
+        ].filter(Boolean),
+        copy: copyText([
+          `Jadwal Imsakiyah Ramadan ${j.tahunH} H — ${k[2]} (${z})`,
+          ...j.rows.map((r) => `${r.ke}. ${r.hari.slice(0, 3)} ${HK.parseTanggal(r.tanggal).d}/${HK.parseTanggal(r.tanggal).m} · imsak ${J(r.imsak)} · buka ${J(r.magrib)}`),
+        ]),
+      };
+    },
+
+    cekSpt(v) {
+      const jml = Math.min(3, Math.max(1, Number(v.jumlah) || 1));
+      const bukti = [];
+      for (let i = 1; i <= jml; i++) bukti.push({ neto: v['neto' + i], pph: v['pph' + i] });
+      const r = HK.cekSpt({ status: v.status, bukti, netoLain: v.lain ? v.netoLain : 0, zakat: v.lain ? v.zakat : 0, kreditLain: v.lain ? v.kreditLain : 0 });
+      const S = HK.RULES.spt;
+      const batas = tgl(S.batas);
+      const label = { nihil: 'Nihil', kurang: 'Kurang bayar', lebih: 'Lebih bayar' }[r.status];
+      const head = r.status === 'nihil'
+        ? { k: 'Perkiraan status SPT Tahunan 2026', v: 'Nihil', txt: true, s: `PPh setahun ${fmt(r.terutang)} sudah lunas dipotong. Tinggal lapor paling lambat <b>${batas}</b>.` }
+        : r.status === 'kurang'
+          ? { k: 'Perkiraan SPT Tahunan 2026: kurang bayar', v: fmt(r.selisih), s: `Lunasi dengan kode billing dari Coretax, paling lambat <b>${batas}</b>.` }
+          : { k: 'Perkiraan SPT Tahunan 2026: lebih bayar', v: fmt(-r.selisih), s: 'Bisa diminta kembali atau dikompensasikan ke tahun berikutnya, kecuali pengecualian di bawah.' };
+      const alerts = [];
+      if (r.status === 'kurang' && jml > 1) alerts.push({ html: `<b>Kenapa kurang bayar?</b> Tiap kantor memotong pajak dengan PTKP penuh dan tarif mulai 5%, sehingga totalnya hanya ${fmt(r.kreditBukti)}. Setelah penghasilan digabung, PTKP hanya dipakai sekali dan sebagian penghasilan kena tarif lebih tinggi.` });
+      if (r.status === 'kurang' && jml === 1 && !v.lain && r.selisih >= 1000) alerts.push({ info: true, html: 'Dengan satu bukti potong setahun penuh, hasilnya biasanya nihil. Periksa lagi angka 13 dan 21 yang Anda salin, atau tanyakan ke bagian keuangan kantor.' });
+      if (r.status === 'lebih') alerts.push({ info: true, html: '<b>Perhatikan:</b> lebih bayar karena pembulatan, PPh ditanggung pemerintah (DTP), atau pada ASN/TNI/Polri yang penghasilannya hanya dari APBN/APBD dianggap tidak ada (PER-11/PJ/2025 Pasal 128), sehingga tidak bisa diminta kembali.' });
+      if (r.selisih !== 0 && Math.abs(r.selisih) < 1000) alerts.push({ info: true, html: `Selisih ${fmt(Math.abs(r.selisih))} kemungkinan hanya karena pembulatan.` });
+      return {
+        head,
+        alerts,
+        groups: [
+          { title: 'Penghasilan setahun', rows: [
+            ...r.bukti.map((b, i) => L(`Penghasilan neto bukti potong ${i + 1}`, fmt(b.neto))),
+            r.netoLain ? L('Penghasilan neto lain', fmt(r.netoLain)) : null,
+            r.zakat ? L('Zakat lewat BAZNAS/LAZ', fmt(-r.zakat), 'minus') : null,
+            L('Jumlah penghasilan neto', fmt(r.neto), 'total'),
+            L(`PTKP ${v.status}`, fmt(-r.ptkp), 'minus', 'dipakai sekali saja'),
+            L('Penghasilan kena pajak', fmt(r.pkp), 'total', 'dibulatkan ke ribuan ke bawah'),
+          ] },
+          { title: 'Pajak setahun', rows: [
+            ...r.lapisan.map((l) => L(`${bp(l.bp)} × ${fmt(l.dasar)}`, fmt(l.pajak))),
+            L('PPh terutang (tarif Pasal 17)', fmt(r.terutang), 'total'),
+            ...r.bukti.map((b, i) => L(`PPh 21 bukti potong ${i + 1}`, fmt(-b.pph), 'minus')),
+            r.kreditLain ? L('Pajak lain yang sudah dibayar', fmt(-r.kreditLain), 'minus') : null,
+            L(label, r.status === 'nihil' ? 'Rp0' : fmt(Math.abs(r.selisih)), 'total big'),
+          ] },
+        ],
+        notes: [
+          'Angka diambil dari BPA1 angka 13 dan 21, atau dari BPA2 (PNS/TNI/Polri) "Jumlah Penghasilan Neto" dan "PPh Pasal 21 Terutang pada Bukti Pemotongan Ini".',
+          'Pindah kerja: isi angka 13 dan 21 dari masing-masing bukti potong, bukan angka 15.',
+          'Untuk SPT satu orang. Suami-istri yang memilih pisah harta (PH) atau memisahkan hak dan kewajiban pajak (MT) menghitung pajak dari penghasilan gabungan, sehingga hasilnya bisa berbeda.',
+          `Batas lapor ${batas}; terlambat lapor didenda ${fmt(S.denda)}.`,
+        ],
+        copy: copyText([
+          `Cek SPT Tahunan 2026 — status ${v.status}, ${jml} bukti potong`,
+          `Penghasilan neto: ${fmt(r.neto)} · PKP: ${fmt(r.pkp)}`,
+          `PPh terutang: ${fmt(r.terutang)} · sudah dipotong: ${fmt(r.kredit)}`,
+          `${label}${r.status === 'nihil' ? '' : ': ' + fmt(Math.abs(r.selisih))}`,
+        ]),
+      };
+    },
+
     terbilang(v) {
       const t = HK.terbilang(v.angka);
       if (t === null) return { head: { k: 'Angka terlalu besar', v: '—', s: 'Maksimal 999 triliun.' } };
@@ -687,4 +831,9 @@
 
   form.querySelectorAll('[data-type="money"]').forEach(formatMoneyInput);
   run();
+  // Imsakiyah: hitung mundur imsak/buka puasa diperbarui tiap 30 detik.
+  if (calcId === 'imsakiyah') {
+    setInterval(() => { if (!document.hidden) run(); }, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); });
+  }
 })();

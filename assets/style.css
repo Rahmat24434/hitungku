@@ -245,3 +245,24 @@ details.more>.fields{padding-bottom:6px}
 .stat b{display:block;font-family:var(--mono);font-size:26px;font-weight:600;letter-spacing:-.02em}
 .stat span{font-size:14px;color:var(--muted)}
 @media print{.kal-head .btn{display:none}.cal-grid{grid-template-columns:repeat(3,1fr);gap:8px}.cal{padding:8px}.stats,.kal-intro{display:none}}
+
+/* ---------- jadwal imsakiyah ---------- */
+.imsak-wrap{margin:4px 0 36px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px 10px;box-shadow:var(--shadow)}
+.imsak-wrap .wrap-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;margin-bottom:4px}
+.imsak-wrap .wrap-head p{margin:0;font-size:13.5px;color:var(--muted)}
+.tbl.imsak{font-size:14px}
+.tbl.imsak caption{caption-side:top;text-align:left;font-family:var(--disp);font-weight:700;font-size:clamp(17px,2vw,20px);color:var(--ink);padding:0 0 10px;letter-spacing:-.01em}
+.tbl.imsak td:first-child{font-family:var(--mono);color:var(--faint);text-align:center;width:3.2em}
+.tbl.imsak th:first-child{text-align:center}
+.tbl.imsak td.key{font-weight:600;color:var(--accent-strong)}
+.tbl.imsak th:nth-child(3),.tbl.imsak th:nth-child(9){color:var(--accent)}
+.tbl.imsak tr.hl td{background:var(--accent-soft);color:var(--ink)}
+.tbl.imsak tbody tr:nth-child(10n) td{border-bottom-color:var(--line-2)}
+.kota-prov{margin:18px 0 0}
+.kota-prov h3{margin:0 0 4px;font-size:16px}
+.kota-list{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;padding:0;list-style:none;font-size:14.5px}
+.kota-list a{white-space:nowrap}
+.tbl.imsak td:nth-child(2){white-space:nowrap}
+.imsak-wrap .hp-note{display:none;font-size:12.5px;color:var(--faint);margin:6px 0 0}
+@media (max-width:520px){.imsak-wrap{padding:12px 10px 8px;margin-left:-6px;margin-right:-6px}.tbl.imsak{font-size:12.5px}.tbl.imsak td,.tbl.imsak th{padding:6px 2px}.tbl.imsak th:nth-child(5),.tbl.imsak td:nth-child(5),.tbl.imsak th:nth-child(6),.tbl.imsak td:nth-child(6){display:none}.tbl.imsak td:first-child{width:auto}.tbl.imsak th{font-size:10.5px;letter-spacing:.02em}.imsak-wrap .hp-note{display:block}}
+@media print{body[data-calc=imsakiyah] .result{display:none!important}.imsak-wrap{border:0;box-shadow:none;padding:0;margin:0}.imsak-wrap .wrap-head p,.imsak-wrap .hp-note{display:none!important}.tbl.imsak th,.tbl.imsak td{display:table-cell!important}.tbl.imsak{font-size:11px}.tbl.imsak td,.tbl.imsak th{padding:2px 4px}}

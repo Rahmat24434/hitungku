@@ -113,6 +113,16 @@
       'Banten': { slug: 'banten', dasar: 'Kepgub Banten No. 714 Tahun 2026', ikutUmp: [], data: [['Kota Cilegon', 5926223.53], ['Kota Tangerang', 5750389.31], ['Kabupaten Tangerang', 5580783], ['Kota Tangerang Selatan', 5556970], ['Kabupaten Serang', 5552633.10], ['Kota Serang', 4982227.86], ['Kabupaten Lebak', 3601286.99], ['Kabupaten Pandeglang', 3587421.94]] },
     },
     zakat: { tarifBp: 250, nisabTahun: 91681728, nisabBulan: 7640144, fitrahPerJiwa: 50000, fitrahBerasKg: 2.5, fitrahBerasLiter: 3.5, fidyahPerHari: 65000 },
+    // Jadwal salat dengan kriteria Kemenag RI: Subuh saat matahari −20°, Isya −18°, Asar mazhab Syafi'i (bayangan = 1 + panjang
+    // bayangan saat zuhur), Duha saat matahari +4,5°, terbit/terbenam −(0°50' + kerendahan ufuk 1,76'×√tinggi tempat).
+    // Ihtiyath +2 menit (Zuhur +3) lalu dibulatkan ke atas; terbit −2,5 menit dibulatkan ke bawah. Imsak 10 menit sebelum Subuh.
+    // Dikalibrasi dengan jadwal resmi Kemenag (Kab. Tabalong Feb 2027; Garut, Bandung Raya, Malang Raya Mar 2026): selisih 0–2 menit.
+    salat: { subuh: 20, isya: 18, duha: 4.5, terbenam: 0.8333, kerendahanUfuk: 0.0293, ihtiyath: 2, ihtiyathZuhur: 3, ihtiyathTerbit: 2.5, imsak: 10 },
+    // Ramadan 1448 H: 1 Ramadan diperkirakan Senin 8 Februari 2027 (BRIN, kriteria MABIMS; Muhammadiyah/KHGT sama).
+    // Idulfitri pemerintah 10 Maret 2027 (SKB libur 2027), Muhammadiyah 9 Maret 2027. Tanggal resmi menunggu sidang isbat.
+    ramadan: { tahunH: 1448, mulai: '2027-02-08', hari: 30, idulfitri: '2027-03-10', idulfitriMuhammadiyah: '2027-03-09' },
+    // SPT Tahunan PPh orang pribadi tahun pajak 2026: batas lapor 31 Maret 2027, denda terlambat Rp100.000 (UU KUP Pasal 7).
+    spt: { tahunPajak: 2026, batas: '2027-03-31', denda: 100000, masaBerlakuBilling: 14 },
   };
 
   // ---------- util ----------
@@ -702,8 +712,120 @@
     return s.replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
   }
 
+  // ---------- Jadwal salat & imsakiyah (kriteria Kemenag) ----------
+  const RAD = Math.PI / 180;
+  const sudut = (a) => a - 360 * Math.floor(a / 360);
+  const jamNormal = (h) => h - 24 * Math.floor(h / 24);
+  function hariJulian(y, m, d) {
+    if (m <= 2) { y -= 1; m += 12; }
+    const A = Math.floor(y / 100), B = 2 - A + Math.floor(A / 4);
+    return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5;
+  }
+  /** Deklinasi matahari dan perata waktu (jam) — rumus Almanak Astronomi ringkas, teliti sampai hitungan detik waktu. */
+  function posisiMatahari(jd) {
+    const D = jd - 2451545.0;
+    const g = sudut(357.529 + 0.98560028 * D), q = sudut(280.459 + 0.98564736 * D);
+    const L = sudut(q + 1.915 * Math.sin(g * RAD) + 0.020 * Math.sin(2 * g * RAD));
+    const e = 23.439 - 0.00000036 * D;
+    const ra = Math.atan2(Math.cos(e * RAD) * Math.sin(L * RAD), Math.cos(L * RAD)) / RAD / 15;
+    return { dekl: Math.asin(Math.sin(e * RAD) * Math.sin(L * RAD)) / RAD, eqt: q / 15 - jamNormal(ra) };
+  }
+  /** Waktu salat satu hari dalam menit sejak 00.00 waktu setempat. lat/lng derajat (LS & BB negatif), tz jam dari UTC, elv meter. */
+  function waktuSalat(iso, lat, lng, tz, elv = 0) {
+    const S = RULES.salat;
+    const ufuk = -(S.terbenam + S.kerendahanUfuk * Math.sqrt(Math.max(0, elv)));
+    const t = parseTanggal(iso);
+    if (!t) throw new Error('Tanggal tidak valid: ' + iso);
+    const jd0 = hariJulian(t.y, t.m, t.d) - lng / 360;
+    const mat = (jam) => posisiMatahari(jd0 + jam / 24);
+    const transit = (jam) => 12 - mat(jam).eqt;
+    const sudutJam = (alt, jam) => {
+      const s = mat(jam);
+      const c = (Math.sin(alt * RAD) - Math.sin(lat * RAD) * Math.sin(s.dekl * RAD)) / (Math.cos(lat * RAD) * Math.cos(s.dekl * RAD));
+      return Math.acos(Math.max(-1, Math.min(1, c))) / RAD / 15;
+    };
+    const altAsar = (jam) => { const s = mat(jam); return Math.atan(1 / (1 + Math.tan(Math.abs(lat - s.dekl) * RAD))) / RAD; };
+    const ulang = (f, jam) => { for (let i = 0; i < 3; i++) jam = f(jam); return jam; };
+    const geser = tz - lng / 15;
+    const menit = (jam) => (jam + geser) * 60;
+    const naik = (jam, ih = S.ihtiyath) => Math.ceil(menit(jam) + ih - 1e-9);
+    const subuh = naik(ulang((j) => transit(j) - sudutJam(-S.subuh, j), 5));
+    return {
+      imsak: subuh - S.imsak, subuh,
+      terbit: Math.floor(menit(ulang((j) => transit(j) - sudutJam(ufuk, j), 6)) - S.ihtiyathTerbit + 1e-9),
+      duha: naik(ulang((j) => transit(j) - sudutJam(S.duha, j), 6.5)),
+      zuhur: naik(ulang((j) => transit(j), 12), S.ihtiyathZuhur),
+      asar: naik(ulang((j) => transit(j) + sudutJam(altAsar(j), j), 15)),
+      magrib: naik(ulang((j) => transit(j) + sudutJam(ufuk, j), 18)),
+      isya: naik(ulang((j) => transit(j) + sudutJam(-S.isya, j), 19)),
+    };
+  }
+  const ZONA = { 7: 'WIB', 8: 'WITA', 9: 'WIT' };
+  const WAKTU = ['imsak', 'subuh', 'terbit', 'duha', 'zuhur', 'asar', 'magrib', 'isya'];
+  const jamMenit = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  /** Jadwal imsakiyah sebulan Ramadan untuk satu lokasi. */
+  function imsakiyah(o) {
+    const R0 = RULES.ramadan;
+    const mulai = o.mulai || R0.mulai, hari = o.hari || R0.hari;
+    const rows = [];
+    for (let i = 0; i < hari; i++) {
+      const tanggal = geserHari(mulai, i);
+      const w = waktuSalat(tanggal, n(o.lat), n(o.lng), n(o.tz), n(o.elv));
+      rows.push({ ke: i + 1, tanggal, hari: HARI[new Date(msDari(tanggal)).getUTCDay()], ...w, lama: w.magrib - w.subuh });
+    }
+    const pilih = (k, lebih) => rows.reduce((a, r) => (lebih ? r[k] > a[k] : r[k] < a[k]) ? r : a);
+    return {
+      rows, zona: ZONA[o.tz] || 'UTC+' + o.tz, mulai, akhir: rows[rows.length - 1].tanggal, tahunH: R0.tahunH,
+      imsakAwal: pilih('imsak', false), imsakAkhir: pilih('imsak', true), magribAwal: pilih('magrib', false), magribAkhir: pilih('magrib', true),
+      lamaMin: pilih('lama', false), lamaMax: pilih('lama', true),
+    };
+  }
+  /** Tanggal & jam (menit) saat ini di zona waktu tz, dari epoch ms. */
+  function sekarangDi(tz, ms) {
+    const d = new Date((ms == null ? Date.now() : ms) + tz * 3600000);
+    return { tanggal: d.toISOString().slice(0, 10), menit: d.getUTCHours() * 60 + d.getUTCMinutes(), detik: d.getUTCSeconds() };
+  }
+  /** Tabel imsakiyah (HTML) — dipakai bersama oleh build (halaman statis) dan browser. */
+  function tabelImsakiyahHtml(j, o = {}) {
+    const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const tgl = (iso) => { const t = parseTanggal(iso); return `${t.d} ${BLN[t.m - 1]}`; };
+    let h = `<table class="tbl imsak"><caption>${o.judul || 'Jadwal imsakiyah Ramadan ' + j.tahunH + ' H'} · ${j.zona}</caption><thead><tr><th class="t" title="Ramadan ke-">Ke</th><th class="t">Tanggal</th><th>Imsak</th><th>Subuh</th><th>Terbit</th><th>Duha</th><th>Zuhur</th><th>Asar</th><th>Magrib</th><th>Isya</th></tr></thead><tbody>`;
+    for (const r of j.rows) {
+      h += `<tr${r.tanggal === o.hariIni ? ' class="hl" aria-current="date"' : ''}><td class="t">${r.ke}</td><td class="t">${r.hari.slice(0, 3)}, ${tgl(r.tanggal)}</td>${WAKTU.map((k) => `<td${k === 'imsak' || k === 'magrib' ? ' class="key"' : ''}>${jamMenit(r[k])}</td>`).join('')}</tr>`;
+    }
+    return h + '</tbody></table>';
+  }
+
+  // ---------- SPT Tahunan karyawan dari bukti potong ----------
+  /**
+   * o: { status, bukti: [{ neto, pph }] (BPA1 angka 13 & 21 / BPA2 "Jumlah Penghasilan Neto" & "PPh Pasal 21 Terutang pada
+   *      Bukti Pemotongan Ini"), netoLain, zakat (di luar potongan kantor), kreditLain }
+   * PTKP dipakai sekali; penghasilan neto semua bukti potong dijumlah lalu dikenai tarif Pasal 17 (UU PPh Pasal 17 & 28).
+   */
+  function cekSpt(o) {
+    const bukti = (o.bukti || []).map((b) => ({ neto: rp(b.neto), pph: rp(b.pph) }));
+    const netoKerja = bukti.reduce((s, b) => s + b.neto, 0);
+    const netoLain = Math.max(0, rp(o.netoLain));
+    const zakat = Math.max(0, rp(o.zakat));
+    const neto = Math.max(0, netoKerja + netoLain - zakat);
+    const ptkp = ptkpSetahun(o.status);
+    const pkp = Math.max(0, floorK(neto - ptkp));
+    const pajak = progresif(pkp, RULES.pasal17);
+    const kreditBukti = bukti.reduce((s, b) => s + b.pph, 0);
+    const kreditLain = Math.max(0, rp(o.kreditLain));
+    const kredit = kreditBukti + kreditLain;
+    const selisih = pajak.total - kredit;
+    // Pajak bila tiap bukti potong dihitung sendiri-sendiri dengan PTKP penuh — untuk menjelaskan asal kurang bayar.
+    const terpisah = bukti.reduce((s, b) => s + progresif(Math.max(0, floorK(b.neto - ptkp)), RULES.pasal17).total, 0);
+    return {
+      bukti, netoKerja, netoLain, zakat, neto, ptkp, pkp, terutang: pajak.total, lapisan: pajak.rincian,
+      kreditBukti, kreditLain, kredit, selisih, status: selisih > 0 ? 'kurang' : selisih < 0 ? 'lebih' : 'nihil', terpisah,
+    };
+  }
+
   const api = {
     RULES, STATUSES, ALASAN_PHK, HARI, n, rp, pct, floorK,
+    waktuSalat, imsakiyah, sekarangDi, tabelImsakiyahHtml, jamMenit, ZONA, WAKTU, cekSpt,
     ptkpSetahun, terKategori, terTarif, pph21Ter, progresif, premiPemberiKerja, iuranPekerja, iuranPemberiKerjaLain,
     pph21Setahun, gajiBersih, thr, thrAsn, gajiPns, pensiunPns, pesangon, kompensasiPkwt, lembur, kpr,
     bulanPenuh, geserHari, parseTanggal,
