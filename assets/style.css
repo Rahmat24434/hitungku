@@ -283,3 +283,41 @@ details.more>.fields{padding-bottom:6px}
 @media print{body[data-calc=sholat] .result,.bulan-nav{display:none!important}.tbl.sholat th,.tbl.sholat td{display:table-cell!important;padding:2px 4px}.tbl.sholat{font-size:11px}}
 .shot{margin:4px 0 28px}
 .shot img{width:100%;height:auto;border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow);display:block;background:#06130e}
+
+/* ---------- tabel hasil: keterangan kecil di dalam sel ---------- */
+.rbody .tbl td:first-child{white-space:normal}
+.tbl td small{display:block;font-family:var(--body);font-size:11.5px;font-weight:400;color:var(--faint);white-space:normal;line-height:1.35;margin-top:2px}
+.tbl tr.hl td small{color:var(--muted)}
+
+/* ---------- kalender Hijriah & puasa sunah ---------- */
+.hkal-wrap{margin:4px 0 36px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 14px;box-shadow:var(--shadow)}
+.hkal{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}
+.hkal caption{caption-side:top;text-align:left;font-family:var(--disp);font-weight:700;font-size:clamp(18px,2.2vw,22px);color:var(--ink);padding:0 4px 8px;letter-spacing:-.01em}
+.hkal caption span{display:block;font-family:var(--body);font-size:13.5px;font-weight:600;color:var(--accent-strong);letter-spacing:0;margin-top:2px}
+.hkal th{font-size:11.5px;color:var(--faint);font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:2px 0}
+.hkal th:last-child{color:var(--minus)}
+.hkal td{position:relative;height:56px;vertical-align:top;padding:6px 7px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
+.hkal td.kosong{background:none;border:0}
+.hkal td b{display:block;font-family:var(--mono);font-size:16px;font-weight:600;color:var(--ink);line-height:1.2}
+.hkal td i{display:block;font-style:normal;font-family:var(--mono);font-size:12px;color:var(--faint);margin-top:3px}
+.hkal td.minggu b,.hkal td.libur b{color:var(--minus)}
+.hkal td.libur{border-color:var(--minus)}
+.hkal td.pekanan{background:var(--accent-soft);border-color:transparent}
+.hkal td.bidh{background:var(--info-soft);border-color:#7f9fd6}
+.hkal td.khusus{background:var(--accent);border-color:var(--accent)}
+.hkal td.khusus b,.hkal td.khusus i{color:var(--accent-ink)}
+.hkal td.wajib{background:var(--warn-soft);border-color:transparent}
+.hkal td.haram{background:var(--minus-soft);border-color:var(--minus)}
+.hkal td.haram b{color:var(--minus)}
+.hkal td.hl{box-shadow:inset 0 0 0 2px var(--ink)}
+.hkal .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hkal-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:10px 4px 0;font-size:13px;color:var(--muted)}
+.hkal-legend span::before{content:"";display:inline-block;width:13px;height:13px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid var(--line-2)}
+.hkal-legend .l-pekanan::before{background:var(--accent-soft);border-color:transparent}
+.hkal-legend .l-bidh::before{background:var(--info-soft);border-color:#7f9fd6}
+.hkal-legend .l-khusus::before{background:var(--accent);border-color:var(--accent)}
+.hkal-legend .l-wajib::before{background:var(--warn-soft);border-color:var(--warn)}
+.hkal-legend .l-haram::before{background:var(--minus-soft);border-color:var(--minus)}
+.hkal-legend .l-libur::before{background:var(--surface-2);border-color:var(--minus)}
+@media (max-width:520px){.hkal-wrap{padding:12px 8px 12px}.hkal{border-spacing:2px}.hkal td{height:46px;padding:4px 4px;border-radius:8px}.hkal td b{font-size:14px}.hkal td i{font-size:10.5px}}
+@media print{.hkal td{height:44px}.hkal-wrap{box-shadow:none}}

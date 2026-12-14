@@ -20,6 +20,11 @@
     return new Date(Date.UTC(t.y, t.m - 1, t.d)).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const tglPendek = (iso) => {
+    const t = HK.parseTanggal(iso);
+    return t ? new Date(Date.UTC(t.y, t.m - 1, t.d)).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : iso;
+  };
+  const tglLokal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
   // ---------- input rupiah ----------
   function formatMoneyInput(el) {
@@ -143,8 +148,9 @@
       h += '</div>';
     }
     if (view.table) {
-      h += `<div class="grp"><h3>${view.table.title}</h3><div class="scroll"><table class="tbl"><thead><tr>${view.table.cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>`;
-      for (const r of view.table.rows) h += `<tr${r.hl ? ' class="hl"' : ''}>${r.cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;
+      const tc = (i) => ((view.table.t || []).includes(i) ? ' class="t"' : '');
+      h += `<div class="grp"><h3>${view.table.title}</h3><div class="scroll"><table class="tbl"><thead><tr>${view.table.cols.map((c, i) => `<th${tc(i)}>${c}</th>`).join('')}</tr></thead><tbody>`;
+      for (const r of view.table.rows) h += `<tr${r.hl ? ' class="hl"' : ''}>${r.cells.map((c, i) => `<td${tc(i)}>${c}</td>`).join('')}</tr>`;
       h += '</tbody></table></div></div>';
     }
     if (view.notes && view.notes.length) h += `<ul class="notes">${view.notes.map((n) => `<li>${n}</li>`).join('')}</ul>`;
@@ -959,6 +965,261 @@
         ] }],
         notes: ['Kuitansi dan dokumen resmi sebaiknya mencantumkan angka dan hurufnya sekaligus, seperti contoh "Untuk kuitansi".'],
         copy: akhir,
+      };
+    },
+
+    fitrah(v) {
+      const Z = HK.RULES.zakat;
+      const kg = (x) => x.toLocaleString('id-ID', { maximumFractionDigits: 3 }) + ' kg';
+      const hariIni = tglLokal();
+      if (v.jenis === 'fidyah') {
+        const f = HK.fidyah({ hari: v.hari, orang: v.orang, alasan: v.alasan, tahunTunda: v.tahunTunda, bentuk: v.bentuk, perHari: v.perHari, hargaBeras: v.hargaBerasF });
+        const nilai = f.beras ? (f.hargaBeras ? fmt(f.uang) : '—') : fmt(f.uang);
+        const notes = [
+          'Fidyah diberikan kepada fakir miskin: satu mud untuk satu hari puasa. Jatah satu hari tidak boleh dipecah untuk dua orang, tetapi beberapa hari boleh diberikan kepada satu orang.',
+          `Takaran 1 mud menurut mazhab Syafi'i sekitar 675 gram beras (sebagian membulatkan 0,6 kg atau ¾ liter). BAZNAS RI 2026 menetapkan fidyah uang ${fmt(Z.fidyahPerHari)} per hari untuk Jabodetabek; BAZNAS daerah bisa berbeda.`,
+          f.alasan === 'tunda' ? "Menurut pendapat yang lebih kuat dalam mazhab Syafi'i, fidyah keterlambatan berlipat sesuai jumlah Ramadan yang terlewat, dan qadha tetap wajib." : '',
+          f.alasan === 'hamilAnak' || f.alasan === 'hamilDiri' ? 'Ibu hamil/menyusui yang hanya khawatir pada dirinya cukup mengqadha; bila khawatir pada bayinya, mengqadha sekaligus membayar fidyah (mazhab Syafi\'i).' : '',
+        ].filter(Boolean);
+        if (!f.wajibFidyah) {
+          return {
+            head: { k: 'Fidyah', v: 'Tidak wajib', txt: true, s: `Cukup mengganti (qadha) <b>${f.qadhaHari} hari</b> puasa.` },
+            groups: [{ title: 'Kewajiban', rows: [L('Alasan', f.namaAlasan), L('Qadha (puasa ganti)', `${f.qadhaHari} hari`, 'total big'), L('Fidyah', fmt(0))] }],
+            notes, copy: copyText([`Fidyah: tidak wajib (${f.namaAlasan})`, `Qadha ${f.qadhaHari} hari`]),
+          };
+        }
+        return {
+          head: { k: `Fidyah ${f.hari} hari puasa${f.orang > 1 ? ` · ${f.orang} orang` : ''}`, v: f.beras ? kg(f.berasKg) + ' beras' : fmt(f.uang), txt: f.beras, s: f.beras ? (f.hargaBeras ? `Senilai <b>${fmt(f.uang)}</b> dengan harga beras ${fmt(f.hargaBeras)}/kg · ${f.mud} mud` : `${f.mud} mud × ${kg(f.kgMud)}`) : `${f.mud} mud × ${fmt(f.perHari)} · setara ${kg(f.berasKg)} beras` },
+          groups: [{ title: 'Perhitungan', rows: [
+            L('Alasan', f.namaAlasan),
+            L('Hari tidak berpuasa', `${f.hari} hari`),
+            f.orang > 1 ? L('Jumlah orang', `${f.orang} orang`) : null,
+            f.kali > 1 ? L('Ramadan yang terlewat sebelum qadha', `× ${f.kali}`, '', 'fidyah berlipat') : null,
+            L('Jumlah fidyah', `${f.mud} mud`, '', 'untuk ' + f.mud + ' kali makan orang miskin'),
+            L('Setara beras', kg(f.berasKg), f.beras ? 'total big plus' : '', `1 mud ≈ ${kg(f.kgMud)}`),
+            f.beras ? (f.hargaBeras ? L('Nilai beras', nilai) : null) : L('Fidyah uang', fmt(f.uang), 'total big plus', `${fmt(f.perHari)} per hari`),
+            f.wajibQadha ? L('Qadha (puasa ganti)', `${f.qadhaHari} hari`, '', 'tetap wajib') : L('Qadha', 'tidak wajib'),
+          ] }],
+          notes, copy: copyText([`Fidyah ${f.hari} hari (${f.namaAlasan})`, `${f.mud} mud ≈ ${kg(f.berasKg)} beras${f.beras ? (f.hargaBeras ? ' · ' + fmt(f.uang) : '') : ' · ' + fmt(f.uang)}`, f.wajibQadha ? `Qadha ${f.qadhaHari} hari` : '']),
+        };
+      }
+      const f = HK.fitrah({ jiwa: v.jiwa, perJiwa: v.perJiwa, dariHarga: v.dariHarga, hargaBeras: v.hargaBeras });
+      const sisa = HK.selisihHari(hariIni, Z.fitrahBatas);
+      const alerts = [];
+      if (sisa >= 0 && sisa <= 120) alerts.push({ info: true, html: `Bayar sebelum salat Idulfitri, <b>${tgl(Z.fitrahBatas)}</b>${sisa ? ` (${sisa} hari lagi)` : ' (hari ini)'}. Boleh dibayar sejak awal Ramadan, ${tgl(Z.fitrahMulai)}.` });
+      return {
+        head: { k: `Zakat fitrah ${f.jiwa} jiwa`, v: fmt(f.total), s: `${fmt(f.perJiwa)} per jiwa · atau <b>${kg(f.berasKg)}</b> (${f.berasLiter.toLocaleString('id-ID')} liter) beras` },
+        alerts,
+        groups: [{ title: 'Perhitungan', rows: [
+          L('Jumlah jiwa', `${f.jiwa} orang`, '', 'termasuk anak, istri, dan anggota keluarga yang ditanggung'),
+          L('Per jiwa', fmt(f.perJiwa), '', f.dariHarga ? `2,5 kg × ${fmt(f.hargaBeras)}/kg` : `BAZNAS RI ${Z.fitrahTahunH} H (Jabodetabek)`),
+          L('Beras', `${kg(f.berasKg)} · ${f.berasLiter.toLocaleString('id-ID')} liter`, '', '2,5 kg atau 3,5 liter per jiwa'),
+          L('Total zakat fitrah', fmt(f.total), 'total big plus'),
+        ] }],
+        notes: [
+          `Angka ${fmt(Z.fitrahPerJiwa)} adalah ketetapan BAZNAS RI untuk Ramadan ${Z.fitrahTahunH} H (2026). Ketetapan 1448 H biasanya terbit awal Februari 2027, dan BAZNAS kabupaten/kota boleh menetapkan angka sesuai harga beras setempat.`,
+          'Zakat fitrah wajib bagi setiap muslim yang hidup di akhir Ramadan dan punya kelebihan makanan pokok untuk malam dan hari raya, termasuk bayi. Kepala keluarga membayarkan untuk orang yang ditanggungnya.',
+        ],
+        copy: copyText([`Zakat fitrah ${f.jiwa} jiwa: ${fmt(f.total)}`, `${fmt(f.perJiwa)} per jiwa · atau ${kg(f.berasKg)} beras`]),
+      };
+    },
+
+    hijriah(v) {
+      const kor = Number(v.koreksi) || 0;
+      const hariIni = tglLokal();
+      let bln = v.bulan || hariIni.slice(0, 7);
+      if (bln < '2026-12') bln = '2026-12';
+      if (bln > '2027-12') bln = '2027-12';
+      const [y, m] = bln.split('-').map(Number);
+      const k = HK.kalenderHijriahBulan(y, m, kor);
+      const box = document.querySelector('[data-kal]');
+      const kunci = [bln, kor, hariIni, v.pekanan].join('|');
+      if (box && box.dataset.kunci !== kunci) { box.innerHTML = HK.kalenderHijriahHtml(k, { hariIni, pekanan: v.pekanan }); box.dataset.kunci = kunci; }
+      const P = HK.PUASA;
+      const nm = (ks) => ks.map((x) => P[x][0]).join(', ');
+      const kapan = (d) => (d === 0 ? 'hari ini' : d === 1 ? 'besok' : `${d} hari lagi`);
+      const sekarang = HK.puasaPadaTanggal(hariIni, kor);
+      const next = HK.puasaBerikut(hariIni, { jumlah: 1, koreksi: kor, pekanan: v.pekanan })[0];
+      const alerts = [];
+      const haram = sekarang.puasa.filter((x) => P[x][1] === 'haram');
+      if (haram.length) alerts.push({ html: `Hari ini <b>${nm(haram)}</b>.` });
+      if (sekarang.puasa.includes('ramadan')) alerts.push({ info: true, html: `Hari ini <b>${sekarang.hij.teks}</b>. Lihat <a href="jadwal-imsakiyah-2027.html">jadwal imsakiyah</a> untuk waktu imsak dan berbuka.` });
+      const penting = HK.hariPentingBerikut(hariIni, kor, 5);
+      const daftar = k.rows.filter((r) => r.puasa.some((x) => v.pekanan || P[x][1] !== 'pekanan'));
+      const hjSingkat = (r) => (r.hij ? `${r.hij.hari} ${r.hij.namaBulan}` : '—');
+      return {
+        head: next
+          ? { k: next.selisih === 0 ? 'Hari ini bisa puasa sunah' : 'Puasa sunah berikutnya', v: tglPendek(next.iso), txt: true, s: `<b>${nm(next.sunah)}</b> · ${next.hij ? next.hij.teks : ''} · ${kapan(next.selisih)}` }
+          : { k: 'Kalender Hijriah', v: sekarang.hij ? sekarang.hij.teks : '—', txt: true },
+        alerts,
+        groups: [
+          { title: 'Hari ini', rows: [L(tgl(hariIni), sekarang.hij ? sekarang.hij.teks : '—', '', kor ? `${kor > 0 ? 'maju' : 'mundur'} ${Math.abs(kor)} hari dari kalender Kemenag` : 'Kalender Hijriah Indonesia (Kemenag)')] },
+          { title: 'Hari besar Islam berikutnya', rows: penting.map((p) => L(p.nama, tglPendek(p.tanggal), '', `${p.hij} · ${kapan(p.selisih)}`)) },
+        ],
+        table: { title: `Jadwal puasa ${k.namaBulan} ${k.tahun} (${k.rentang})`, cols: ['Tanggal', 'Hijriah', 'Puasa'], t: [1, 2], rows: daftar.map((r) => ({ cells: [tglPendek(r.iso).replace(/ \d{4}$/, ''), hjSingkat(r), nm(r.puasa.filter((x) => v.pekanan || P[x][1] !== 'pekanan'))], hl: r.iso === hariIni })) },
+        notes: [
+          'Tanggal Hijriah mengikuti Kalender Hijriah Indonesia 2027 terbitan Kemenag (kriteria MABIMS). Awal Ramadan, Syawal, dan Zulhijah tetap menunggu sidang isbat.',
+          'Kalender NU (rukyat) dan Muhammadiyah (KHGT) bisa berbeda satu hari pada beberapa bulan; pakai pilihan Tanggal Hijriah −1/+1 hari untuk menyesuaikan.',
+        ],
+        copy: copyText([`Jadwal puasa sunah ${k.namaBulan} ${k.tahun} (${k.rentang})`, ...daftar.map((r) => `${tglPendek(r.iso)} / ${hjSingkat(r)} — ${nm(r.puasa.filter((x) => v.pekanan || P[x][1] !== 'pekanan'))}`)]),
+      };
+    },
+
+    waris(v) {
+      const o = { ...v };
+      for (const x of ['suami', 'ayah', 'ibu', 'kakek', 'nenekIbu', 'nenekAyah']) o[x] = v[x] ? 1 : 0;
+      const r = HK.faraid(o);
+      const H = r.harta;
+      const q = HK.qTeks;
+      const hartaRows = [
+        L('Harta milik pewaris', fmt(H.pribadi)),
+        H.bersama ? L('Separuh harta bersama (gono-gini)', fmt(H.bagianBersama), '', `separuh lainnya ${fmt(H.bersama - H.bagianBersama)} milik pasangan (KHI Pasal 96)`) : null,
+        H.biaya ? L('Biaya perawatan & pemakaman', fmt(-H.biaya), 'minus') : null,
+        H.utang ? L('Utang pewaris', fmt(-H.utang), 'minus') : null,
+        H.wasiat ? L('Wasiat', fmt(-H.wasiat), 'minus', H.wasiatMinta > H.wasiat ? `dibatasi 1/3 dari ${fmt(H.setelahUtang)}` : 'paling banyak 1/3') : null,
+        L('Harta yang dibagi', fmt(H.bersih), 'total big plus'),
+      ];
+      if (!r.ada) {
+        return {
+          head: { k: 'Harta yang dibagi', v: fmt(H.bersih), s: 'Isi ahli waris yang masih hidup saat pewaris meninggal.' },
+          groups: [{ title: 'Harta peninggalan', rows: hartaRows }],
+          notes: ['Bila tidak ada ahli waris sama sekali, harta diserahkan kepada Baitul Mal untuk kepentingan umat (KHI Pasal 191).'],
+          copy: copyText([`Harta yang dibagi: ${fmt(H.bersih)}`]),
+        };
+      }
+      const KASUS = {
+        gharrawain: '<b>Gharrawain (umariyyatan):</b> ibu mendapat 1/3 dari sisa setelah bagian suami/istri, bukan 1/3 harta, agar bagian ayah tetap dua kali bagian ibu.',
+        musytarakah: "<b>Musytarakah:</b> saudara kandung ikut berbagi 1/3 bersama saudara seibu, sama rata (pendapat Umar bin Khattab, mazhab Syafi'i dan Maliki). Menurut mazhab Hanafi dan Hanbali, saudara kandung tidak mendapat bagian.",
+        akdariyah: "<b>Akdariyah:</b> bagian kakek (1/6) dan saudari (1/2) digabung setelah aul lalu dibagi 2:1, sehingga asal masalah menjadi 27 (pendapat Zaid bin Tsabit).",
+        kakekSaudara: "<b>Kakek bersama saudara:</b> memakai pendapat Zaid bin Tsabit (jumhur, termasuk mazhab Syafi'i): kakek mengambil yang terbesar antara berbagi seperti saudara laki-laki, 1/3, atau 1/6. Menurut Abu Bakar dan mazhab Hanafi, kakek menghalangi saudara.",
+      };
+      const alerts = r.kasus.map((x) => ({ info: true, html: KASUS[x] }));
+      if (r.aul) alerts.push({ info: true, html: `<b>Aul:</b> jumlah bagian tetap melebihi harta (${r.aul.menjadi}/${r.aul.dari}), sehingga semua bagian dikurangi secara proporsional (KHI Pasal 192).` });
+      if (r.radd) alerts.push({ info: true, html: `<b>Radd:</b> ada sisa harta tanpa ashabah, dikembalikan kepada ahli waris bagian tetap sesuai perbandingan bagiannya (KHI Pasal 193)${r.khi.raddPasangan ? '. Suami/istri tidak ikut radd menurut jumhur ulama; sebagian putusan pengadilan agama mengikutkannya' : ''}.` });
+      if (r.khi.anakPerempuanSaudara) alerts.push({ html: '<b>Catatan Pengadilan Agama:</b> menurut yurisprudensi Mahkamah Agung (antara lain Putusan No. 86 K/AG/1994), selama ada anak, laki-laki maupun perempuan, saudara dan kerabat lain selain orang tua dan suami/istri tidak mendapat warisan. Bila sengketa diputus pengadilan, sisa harta bisa jatuh ke anak perempuan.' });
+      if (r.khi.cucuTerhalang) alerts.push({ html: '<b>Ahli waris pengganti:</b> bila orang tua cucu sudah meninggal lebih dulu, KHI Pasal 185 memungkinkan cucu menggantikan bagian orang tuanya (tidak melebihi bagian ahli waris yang sederajat). Hitungan di sini memakai fikih faraid klasik.' });
+      if (H.wasiatMinta > H.wasiat) alerts.push({ html: `Wasiat ${fmt(H.wasiatMinta)} melebihi 1/3 harta, jadi yang dihitung ${fmt(H.wasiat)}. Kelebihannya hanya berlaku bila semua ahli waris setuju (KHI Pasal 195).` });
+      if (H.kurang) alerts.push({ html: 'Biaya dan utang lebih besar dari harta: tidak ada harta yang dibagikan, dan ahli waris tidak wajib menanggung kekurangannya dari harta pribadi.' });
+      const STATUS = { fard: '', ashabah: '', 'fard+ashabah': '', mahjub: 'Terhalang', nol: 'Tidak kebagian sisa' };
+      const rows = r.rows.map((x) => ({
+        cells: [
+          `${esc(x.nama)}${x.jumlah > 1 ? ` <b>× ${x.jumlah}</b>` : ''}<small>${esc(x.keterangan)}</small>`,
+          x.bagian.n ? `${q(x.bagian)}${`${x.saham * x.jumlah}/${r.pembagi}` !== q(x.bagian) ? `<small>${x.saham * x.jumlah}/${r.pembagi}</small>` : ''}` : STATUS[x.status] || '—',
+          x.bagian.n ? `${fmt(x.nilai)}${x.jumlah > 1 ? `<small>${fmt(x.nilaiPerOrang)}/orang</small>` : ''}` : fmt(0),
+        ],
+      }));
+      if (r.sisaTakTerbagi.n) rows.push({ cells: ['Sisa harta<small>tidak ada ahli waris ashabah atau radd: untuk dzawil arham, atau Baitul Mal (KHI Pasal 191)</small>', `${q(r.sisaTakTerbagi)}`, fmt(r.nilaiSisa)] });
+      const penerima = r.rows.filter((x) => x.bagian.n);
+      return {
+        head: { k: 'Harta yang dibagi', v: fmt(H.bersih), s: `Asal masalah <b>${r.pembagi}</b>${r.aul ? ` · aul ${r.aul.dari} → ${r.aul.menjadi}` : ''}${r.radd ? ' · radd' : ''} · ${penerima.length} kelompok ahli waris menerima bagian` },
+        alerts,
+        groups: [{ title: 'Harta peninggalan', rows: hartaRows }],
+        table: { title: 'Bagian setiap ahli waris', cols: ['Ahli waris', 'Bagian', 'Jumlah'], rows },
+        notes: [
+          "Dihitung menurut ilmu faraid jumhur ulama (mazhab Syafi'i untuk masalah yang diperselisihkan), sejalan dengan bagian dalam KHI Pasal 176–193. Ahli waris adalah kerabat beragama Islam yang masih hidup saat pewaris meninggal.",
+          r.pembulatan ? `Selisih pembulatan ${fmt(r.pembulatan)} dapat diberikan kepada salah satu ahli waris atas kesepakatan.` : '',
+          'Ahli waris boleh bersepakat membagi secara damai setelah masing-masing mengetahui bagiannya (KHI Pasal 183). Penetapan ahli waris yang mengikat dikeluarkan Pengadilan Agama.',
+        ].filter(Boolean),
+        copy: copyText([
+          `Pembagian waris — harta dibagi ${fmt(H.bersih)} (asal masalah ${r.pembagi}${r.aul ? `, aul ${r.aul.menjadi}` : ''}${r.radd ? ', radd' : ''})`,
+          ...r.rows.map((x) => `${x.nama}${x.jumlah > 1 ? ' × ' + x.jumlah : ''}: ${x.bagian.n ? `${q(x.bagian)} = ${fmt(x.nilai)}${x.jumlah > 1 ? ` (${fmt(x.nilaiPerOrang)}/orang)` : ''}` : 'terhalang/tidak mendapat bagian'}`),
+        ]),
+      };
+    },
+
+    bpjs(v) {
+      const B = HK.RULES.bpjs;
+      if (v.mode === 'kesehatan') {
+        const k = HK.bpjsKesMandiri({ kelas: v.kelas, jiwa: v.jiwa, bulan: v.bulan, tunggakan: v.tunggakan, biayaRawat: v.biayaRawat });
+        return {
+          head: { k: `BPJS Kesehatan mandiri kelas ${k.kelas} · ${k.jiwa} orang`, v: fmt(k.perBulan) + '/bulan', txt: false, s: `${fmt(k.perOrang)} per orang per bulan${k.bantuan ? ` (iuran ${fmt(k.iuran)}, dibantu pemerintah ${fmt(k.bantuan)})` : ''}` },
+          alerts: k.tunggakan ? [{ html: `Menunggak ${k.tunggakan} bulan: kartu aktif lagi setelah melunasi <b>${k.tunggakDibayar} bulan</b> tunggakan${k.tunggakan > k.tunggakDibayar ? ' (paling banyak 24 bulan)' : ''} plus iuran bulan berjalan, yaitu <b>${fmt(k.aktifKembali)}</b>.` }] : [],
+          groups: [
+            { title: 'Iuran', rows: [L('Iuran per orang', fmt(k.perOrang), '', `kelas ${k.kelas}`), L('Jumlah anggota keluarga', `${k.jiwa} orang`), L('Per bulan', fmt(k.perBulan), 'total'), L(`Untuk ${k.bulan} bulan`, fmt(k.total), 'total big plus')] },
+            k.tunggakan ? { title: 'Tunggakan & denda', rows: [
+              L('Tunggakan yang harus dilunasi', fmt(k.perBulan * k.tunggakDibayar), '', `${k.tunggakDibayar} bulan`),
+              L('Bayar agar aktif kembali', fmt(k.aktifKembali), 'total', 'tunggakan + bulan berjalan'),
+              k.biayaRawat ? L('Denda bila rawat inap ≤ 45 hari setelah aktif', fmt(k.denda), 'minus', `5% × ${fmt(k.biayaRawat)} × ${k.bulanDenda} bulan, paling tinggi Rp30 juta`) : null,
+            ] } : null,
+          ].filter(Boolean),
+          notes: [
+            'Iuran dibayar paling lambat tanggal 10 setiap bulan. Iuran mandiri 2026 masih mengikuti Perpres 63/2022 dan 59/2024; penerapan Kelas Rawat Inap Standar (KRIS) belum mengubah besaran iuran.',
+            'Denda hanya dikenakan bila peserta yang tadinya menunggak menjalani rawat inap dalam 45 hari setelah kepesertaannya aktif kembali (Perpres 64/2020 Pasal 42).',
+          ],
+          copy: copyText([`BPJS Kesehatan kelas ${k.kelas}, ${k.jiwa} orang: ${fmt(k.perBulan)}/bulan`, `${k.bulan} bulan: ${fmt(k.total)}`, k.tunggakan ? `Agar aktif kembali: ${fmt(k.aktifKembali)}` : '']),
+        };
+      }
+      if (v.mode === 'bpu') {
+        const b = HK.bpjsBpu({ penghasilan: v.penghasilan, jht: v.bpuJht, bulan: v.bulan });
+        return {
+          head: { k: 'Iuran BPJS Ketenagakerjaan pekerja mandiri', v: fmt(b.perBulan) + '/bulan', s: `Dasar penghasilan ${fmt(b.dasar)} · ${b.jht ? 'JKK + JKM + JHT' : 'JKK + JKM'}` },
+          groups: [{ title: 'Rincian per bulan', rows: [
+            L('Jaminan Kecelakaan Kerja (JKK) 1%', fmt(b.jkk)), L('Jaminan Kematian (JKM)', fmt(b.jkm), '', 'tetap'),
+            b.jht ? L('Jaminan Hari Tua (JHT) 2%', fmt(b.jht), '', 'tabungan yang bisa dicairkan') : null,
+            L('Total per bulan', fmt(b.perBulan), 'total'), b.bulan > 1 ? L(`Untuk ${b.bulan} bulan`, fmt(b.total), 'total big plus') : null,
+          ] }],
+          notes: [
+            'Untuk ojol, pedagang, petani, nelayan, freelancer, dan pekerja informal lain. Penghasilan dibulatkan ke tabel kelipatan Rp200.000, terendah Rp1.000.000.',
+            'Peserta bukan penerima upah tidak ikut Jaminan Pensiun dan BPJS Kesehatan dihitung terpisah (pilih tab Kesehatan).',
+          ],
+          copy: copyText([`BPJS TK pekerja mandiri: ${fmt(b.perBulan)}/bulan (dasar ${fmt(b.dasar)})`, `JKK ${fmt(b.jkk)} · JKM ${fmt(b.jkm)}${b.jht ? ' · JHT ' + fmt(b.jht) : ''}`]),
+        };
+      }
+      if (v.mode === 'jht') {
+        const j = HK.jht({ saldo: v.saldo, upah: v.upahJht, tahun: v.tahun, naik: v.naik, imbal: v.imbal, cair: v.cair });
+        const SYARAT = {
+          100: 'Cair penuh bila berhenti bekerja (resign/PHK) setelah masa tunggu 1 bulan, mencapai usia 56 tahun, cacat total tetap, meninggal dunia, atau meninggalkan Indonesia selamanya.',
+          30: 'Cair 30% untuk kepemilikan rumah, sekali selama kepesertaan, bila sudah menjadi peserta paling sedikit 10 tahun dan masih bekerja.',
+          10: 'Cair 10% untuk persiapan pensiun, sekali selama kepesertaan, bila sudah menjadi peserta paling sedikit 10 tahun dan masih bekerja.',
+        };
+        return {
+          head: { k: j.tahun ? `Saldo JHT ${j.tahun} tahun lagi` : 'Saldo JHT', v: fmt(j.saldo), s: `Pencairan ${j.cair}%: diterima <b>${fmt(j.bersih)}</b> setelah PPh ${fmt(j.pajak)}` },
+          groups: [
+            j.tahun ? { title: 'Proyeksi saldo', rows: [L('Saldo sekarang', fmt(j.awal)), L('Iuran JHT 5,7% per bulan', fmt(j.iuranBulan), '', '2% pekerja + 3,7% pemberi kerja'), L(`Total iuran ${j.tahun} tahun`, fmt(j.iuranTotal), 'plus', v.naik ? `upah naik ${pc(HK.n(v.naik))} per tahun` : ''), L('Hasil pengembangan', fmt(j.pengembangan), 'plus', `${pc(j.imbal)} per tahun`), L('Perkiraan saldo', fmt(j.saldo), 'total')] } : null,
+            { title: `Pencairan ${j.cair}%`, rows: [
+              L('Jumlah dicairkan', fmt(j.jumlah)),
+              ...j.pajakRincian.filter((x) => x.dasar > 0).map((x) => L(`PPh ${bp(x.bp)} × ${fmt(x.dasar)}`, fmt(-x.pajak), 'minus', j.final ? 'PPh 21 final (PP 68/2009)' : 'tarif Pasal 17, tidak final')),
+              L('Diterima', fmt(j.bersih), 'total big plus'),
+              j.sisaSaldo ? L('Sisa saldo JHT', fmt(j.sisaSaldo), '', 'tetap berkembang di BPJS') : null,
+            ] },
+          ].filter(Boolean),
+          alerts: [{ info: true, html: SYARAT[j.cair] }],
+          notes: [
+            `Hasil pengembangan JHT 2025 tercatat ${pc(B.jhtImbal)}; hasil tahun-tahun mendatang bisa berbeda, jadi proyeksi ini hanya perkiraan.`,
+            j.final ? 'JHT yang dibayar sekaligus kena PPh 21 final: 0% sampai Rp50 juta dan 5% atas kelebihannya, selama seluruh pencairan terjadi dalam 2 tahun kalender.' : 'Pencairan sebagian saat masih bekerja dipotong PPh dengan tarif Pasal 17 atas jumlah bruto (PMK 168/2023), tidak final. Angka ini perkiraan; potongan pastinya dihitung saat klaim.',
+            'Saldo resmi bisa dicek di aplikasi JMO (Jamsostek Mobile).',
+          ],
+          copy: copyText([`Saldo JHT: ${fmt(j.saldo)}`, `Cair ${j.cair}%: ${fmt(j.jumlah)} − PPh ${fmt(j.pajak)} = ${fmt(j.bersih)}`]),
+        };
+      }
+      const g = HK.bpjsGaji({ upah: v.upah, jkk: v.jkk, ikutKes: v.ikutKes, ikutTk: v.ikutTk, ikutJp: v.ikutJp, keluargaTambahan: v.tambahan });
+      const P = g.pekerja, E = g.pemberi;
+      return {
+        head: { k: 'Potongan BPJS dari gaji per bulan', v: fmt(g.totalPekerja), s: `Ditanggung perusahaan <b>${fmt(g.totalPemberi)}</b> · total disetor ${fmt(g.total)}` },
+        groups: [
+          { title: 'Dipotong dari gaji (pekerja)', rows: [
+            v.ikutKes ? L('BPJS Kesehatan 1%', fmt(-P.kes), 'minus', g.upah > B.kesBatas ? `dari batas upah ${fmt(B.kesBatas)}` : '') : null,
+            P.kesTambahan ? L(`Keluarga tambahan ${g.tambahan} orang × 1%`, fmt(-P.kesTambahan), 'minus', 'orang tua, mertua, anak ke-4 dst.') : null,
+            v.ikutTk ? L('Jaminan Hari Tua (JHT) 2%', fmt(-P.jht), 'minus') : null,
+            P.jp ? L('Jaminan Pensiun (JP) 1%', fmt(-P.jp), 'minus', g.upah > B.jpBatas ? `dari batas upah ${fmt(B.jpBatas)}` : '') : null,
+            L('Total potongan', fmt(-g.totalPekerja), 'total minus'),
+            L('Gaji setelah potongan BPJS', fmt(g.gajiDiterima), 'total big', 'belum termasuk PPh 21'),
+          ].filter(Boolean) },
+          { title: 'Dibayar perusahaan', rows: [
+            v.ikutKes ? L('BPJS Kesehatan 4%', fmt(E.kes)) : null,
+            v.ikutTk ? L('JHT 3,7%', fmt(E.jht)) : null,
+            E.jp ? L('Jaminan Pensiun 2%', fmt(E.jp)) : null,
+            v.ikutTk ? L(`Jaminan Kecelakaan Kerja ${bp(g.tarifJkk)}`, fmt(E.jkk)) : null,
+            v.ikutTk ? L('Jaminan Kematian 0,3%', fmt(E.jkm)) : null,
+            L('Total iuran perusahaan', fmt(g.totalPemberi), 'total'),
+          ].filter(Boolean) },
+        ],
+        notes: [
+          `Upah = gaji pokok + tunjangan tetap. Batas upah BPJS Kesehatan ${fmt(B.kesBatas)}; batas upah Jaminan Pensiun ${fmt(B.jpBatas)} sejak Maret 2026. JHT, JKK, dan JKM tidak punya batas atas.`,
+          'Jaminan Kehilangan Pekerjaan (JKP) tidak menambah potongan: iurannya dari pemerintah pusat dan rekomposisi iuran JKK/JKM.',
+          'Cek gaji bersih setelah PPh 21 di <a href="kalkulator-gaji-bersih.html">Kalkulator Gaji Bersih</a>.',
+        ],
+        copy: copyText([`Potongan BPJS gaji ${fmt(g.upah)}: ${fmt(g.totalPekerja)}/bulan`, `Kesehatan ${fmt(P.kes + P.kesTambahan)} · JHT ${fmt(P.jht)} · JP ${fmt(P.jp)}`, `Iuran perusahaan: ${fmt(g.totalPemberi)}`]),
       };
     },
   };
