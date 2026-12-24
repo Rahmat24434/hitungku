@@ -434,7 +434,7 @@
       return {
         head: { k: 'Total pesangon diterima (setelah pajak)', v: fmt(p.bersih), s: `Bruto <b>${fmt(p.bruto)}</b> · PPh final ${fmt(p.pajak)}` },
         alerts: [
-          { html: '<b>Aturan sedang berubah.</b> UU Pelindungan Ketenagakerjaan disahkan DPR pada 6 Oktober 2026 dan menghapus pengali 0,5×. Rumus barunya menunggu peraturan pelaksana; hitungan ini masih memakai PP 35/2021.' },
+          { html: '<b>Aturan sudah berubah.</b> UU 27/2026 berlaku sejak 28 Oktober 2026 dan menaikkan pengali pesangon paling rendah menjadi 1×. Hitungan ini masih memakai PP 35/2021, jadi untuk PHK sejak tanggal itu hasilnya bisa lebih rendah dari hak Anda.' },
         ],
         groups: [
           { title: p.alasan.label, rows: [
