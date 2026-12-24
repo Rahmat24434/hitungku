@@ -1132,19 +1132,19 @@
       if (v.mode === 'kesehatan') {
         const k = HK.bpjsKesMandiri({ kelas: v.kelas, jiwa: v.jiwa, bulan: v.bulan, tunggakan: v.tunggakan, biayaRawat: v.biayaRawat });
         return {
-          head: { k: `BPJS Kesehatan mandiri kelas ${k.kelas} · ${k.jiwa} orang`, v: fmt(k.perBulan) + '/bulan', txt: false, s: `${fmt(k.perOrang)} per orang per bulan${k.bantuan ? ` (iuran ${fmt(k.iuran)}, dibantu pemerintah ${fmt(k.bantuan)})` : ''}` },
+          head: { k: `BPJS Kesehatan mandiri kelas ${k.kelas} (KRIS ${B.kris[k.kelas]}) · ${k.jiwa} orang`, v: fmt(k.perBulan) + '/bulan', txt: false, s: `${fmt(k.perOrang)} per orang per bulan${k.bantuan ? ` (iuran ${fmt(k.iuran)}, dibantu pemerintah ${fmt(k.bantuan)})` : ''}` },
           alerts: k.tunggakan ? [{ html: `Menunggak ${k.tunggakan} bulan: kartu aktif lagi setelah melunasi <b>${k.tunggakDibayar} bulan</b> tunggakan${k.tunggakan > k.tunggakDibayar ? ' (paling banyak 24 bulan)' : ''} plus iuran bulan berjalan, yaitu <b>${fmt(k.aktifKembali)}</b>.` }] : [],
           groups: [
             { title: 'Iuran', rows: [L('Iuran per orang', fmt(k.perOrang), '', `kelas ${k.kelas}`), L('Jumlah anggota keluarga', `${k.jiwa} orang`), L('Per bulan', fmt(k.perBulan), 'total'), L(`Untuk ${k.bulan} bulan`, fmt(k.total), 'total big plus')] },
             k.tunggakan ? { title: 'Tunggakan & denda', rows: [
               L('Tunggakan yang harus dilunasi', fmt(k.perBulan * k.tunggakDibayar), '', `${k.tunggakDibayar} bulan`),
               L('Bayar agar aktif kembali', fmt(k.aktifKembali), 'total', 'tunggakan + bulan berjalan'),
-              k.biayaRawat ? L('Denda bila rawat inap ≤ 45 hari setelah aktif', fmt(k.denda), 'minus', `5% × ${fmt(k.biayaRawat)} × ${k.bulanDenda} bulan, paling tinggi Rp30 juta`) : null,
+              k.biayaRawat ? L('Denda bila rawat inap ≤ 45 hari setelah aktif', fmt(k.denda), 'minus', `5% × ${fmt(k.biayaRawat)} × ${k.bulanDenda} bulan, paling tinggi ${fmt(B.kesDendaMaks)}`) : null,
             ] } : null,
           ].filter(Boolean),
           notes: [
-            'Iuran dibayar paling lambat tanggal 10 setiap bulan. Iuran mandiri 2026 masih mengikuti Perpres 63/2022 dan 59/2024; penerapan Kelas Rawat Inap Standar (KRIS) belum mengubah besaran iuran.',
-            'Denda hanya dikenakan bila peserta yang tadinya menunggak menjalani rawat inap dalam 45 hari setelah kepesertaannya aktif kembali (Perpres 64/2020 Pasal 42).',
+            'Iuran dibayar paling lambat tanggal 10 setiap bulan. Perpres 117/2026 menyebut kelas 1, 2, 3 sebagai Kelas Rawat Inap Standar (KRIS) A, B, C; besaran iurannya tidak naik.',
+            'Denda hanya dikenakan bila peserta yang tadinya menunggak menjalani rawat inap dalam 45 hari setelah kepesertaannya aktif kembali (Perpres 117/2026 Pasal 128). Peserta yang iurannya dibayar pemerintah pusat atau pemda tidak dikenai denda ini.',
           ],
           copy: copyText([`BPJS Kesehatan kelas ${k.kelas}, ${k.jiwa} orang: ${fmt(k.perBulan)}/bulan`, `${k.bulan} bulan: ${fmt(k.total)}`, k.tunggakan ? `Agar aktif kembali: ${fmt(k.aktifKembali)}` : '']),
         };
@@ -1253,6 +1253,20 @@
   form.addEventListener('input', () => { touched = true; clearTimeout(timer); timer = setTimeout(() => { run(); save(); }, 60); });
   form.addEventListener('change', () => { touched = true; run(); save(); });
   form.addEventListener('submit', (e) => { e.preventDefault(); run(); });
+  // Tombol di artikel yang mengisi formulir, misalnya data-isi="mode=kesehatan&tunggakan=6".
+  document.querySelectorAll('[data-isi]').forEach((b) => b.addEventListener('click', () => {
+    const isi = Object.fromEntries(new URLSearchParams(b.dataset.isi));
+    apply(isi);
+    form.querySelectorAll('[data-type="money"]').forEach(formatMoneyInput);
+    touched = true; run(); save();
+    form.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }));
+  // Baris berbatas waktu (program keringanan) hilang sendiri setelah tanggal akhirnya lewat.
+  document.querySelectorAll('[data-program]').forEach((w) => {
+    const baris = [...w.querySelectorAll('[data-akhir]')];
+    baris.forEach((x) => { x.hidden = x.dataset.akhir < tglLokal(); });
+    if (baris.every((x) => x.hidden)) w.innerHTML = '<p>Semua program yang kami catat sudah berakhir. Cek program terbaru di Bapenda atau Samsat provinsi Anda.</p>';
+  });
   const reset = document.querySelector('[data-reset]');
   if (reset) reset.addEventListener('click', () => { apply(DEFAULTS); try { localStorage.removeItem(KEY); } catch (e) { /* abaikan */ } touched = false; run(); });
 

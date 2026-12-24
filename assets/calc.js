@@ -22,7 +22,7 @@
     pasal17: [[60000000, 500], [250000000, 1500], [500000000, 2500], [5000000000, 3000], [null, 3500]],
     // Biaya jabatan — PMK 168/2023 Pasal 10 ayat (2).
     biayaJabatan: { bp: 500, maxBulan: 500000, maxTahun: 6000000 },
-    // BPJS — PP 44/45/46 Tahun 2015, Perpres 64/2020 & 59/2024; batas upah JP dari BPJS Ketenagakerjaan.
+    // BPJS — PP 44/45/46 Tahun 2015, Perpres 117/2026 (berlaku 1 Desember 2026, mencabut Perpres 82/2018, 75/2019, 64/2020, 59/2024); batas upah JP dari BPJS Ketenagakerjaan.
     bpjs: {
       kesPekerja: 100, kesPemberi: 400, kesBatas: 12000000,
       jhtPekerja: 200, jhtPemberi: 370,
@@ -30,13 +30,14 @@
       jpPekerja: 100, jpPemberi: 200, jpBatas: 11086300, jpBatasMulai: '2026-03-01',
       jkm: 30,
       jkk: { 'sangat-rendah': 24, rendah: 54, sedang: 89, tinggi: 127, 'sangat-tinggi': 174 },
-      // Keluarga tambahan PPU (anak ke-4 dst., orang tua, mertua): 1% per orang, dibayar pekerja — Perpres 82/2018 jo. 64/2020.
+      // Keluarga tambahan PPU (anak ke-4 dst., orang tua, mertua): 1% per orang, dibayar pekerja — Perpres 117/2026 Pasal 118.
       kesTambahanBp: 100,
-      // Peserta mandiri (PBPU/BP) — Perpres 64/2020 Pasal 34; kelas III Rp42.000 dengan bantuan pemerintah Rp7.000.
+      // Peserta mandiri (PBPU/BP) — Perpres 117/2026 Pasal 119: KRIS A (kelas 1), B (kelas 2), C (kelas 3); C Rp42.000 dengan bantuan pemerintah Rp7.000.
       kesMandiri: { 1: 150000, 2: 100000, 3: 42000 }, kesBantuanK3: 7000,
       // Pemberhentian sementara: aktif lagi setelah melunasi tunggakan paling banyak 24 bulan; denda rawat inap dalam 45 hari
-      // = 5% × biaya INA-CBGs × bulan tertunggak (paling banyak 12 bulan), paling tinggi Rp30 juta — Perpres 64/2020 Pasal 42.
-      kesTunggakanMaks: 24, kesDendaBp: 500, kesDendaBulanMaks: 12, kesDendaMaks: 30000000,
+      // = 5% × perkiraan biaya paket rawat inap × bulan tertunggak (paling banyak 12 bulan), paling tinggi Rp20 juta — Perpres 117/2026 Pasal 128
+      // (sebelumnya Rp30 juta menurut Perpres 64/2020 Pasal 42).
+      kesTunggakanMaks: 24, kesDendaBp: 500, kesDendaBulanMaks: 12, kesDendaMaks: 20000000, kris: { 1: 'A', 2: 'B', 3: 'C' },
       // Bukan Penerima Upah (pekerja mandiri): JKK 1% dari penghasilan (tabel kelipatan Rp200.000, terendah Rp1 juta),
       // JKM Rp6.800, JHT 2% (pilihan) — Permenaker 5/2021, laman BPJS Ketenagakerjaan (Maret 2026).
       bpu: { jkkBp: 100, jkm: 6800, jhtBp: 200, dasarMin: 1000000, langkah: 200000 },
