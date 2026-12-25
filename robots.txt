@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://rahmat24434.github.io/hitungku/sitemap.xml
+Sitemap: https://urusanku.id/hitungku/sitemap.xml

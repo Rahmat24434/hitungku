@@ -9,5 +9,5 @@ window.HITUNGKU_CONFIG = {
   donateLabel: 'Dukung Hitungku',
 
   // Situs saudara: perkakas dokumen gratis.
-  alatkuUrl: 'https://rahmat24434.github.io/alatku/',
+  alatkuUrl: 'https://urusanku.id/alatku/',
 };
